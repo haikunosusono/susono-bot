@@ -73,7 +73,7 @@ details summary { cursor: pointer; font-weight: 700; }
   try { auth.languageCode = 'ja'; } catch (_) {}
   var DAY = 24 * 3600 * 1000, KEEP_MS = DAY; /* 結果から消すまで */
   var rid = (new URLSearchParams(location.search)).get('r') || '';
-  var me = null, authKnown = false, room = null, roomGone = false, unsub = null, busy = false, anonOff = false;
+  var me = null, authKnown = false, room = null, roomGone = false, unsub = null, busy = false, anonOff = false, autoJoin = false;
   var d = { haigo: '', name: '', kuMin: 3, turns: 3, daiN: 1, namiN: 3, selMin: 10, dais: ['', '', ''], ku: '', kuFor: -1, email: '', pass: '', showReg: false, stocked: false };
   try { d.haigo = localStorage.getItem('fk-haigo') || ''; } catch (_) {}
 
@@ -210,7 +210,7 @@ details summary { cursor: pointer; font-weight: 700; }
       '<div class="grid2"><div><label>一句の時間</label>' + sel('kuMin', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], '分') + '</div><div><label>回す回数</label>' + sel('turns', [1, 2, 3, 4, 5], '回') + '</div>' +
       '<div><label>ひとりの題の数</label>' + sel('daiN', [1, 2, 3], 'つ') + '</div><div><label>並選の数（特選は1句）</label>' + sel('namiN', [1, 2, 3, 4, 5], '句') + '</div>' +
       '<div><label>選句の時間</label>' + sel('selMin', [5, 10, 15, 20, 30], '分') + '</div></div>' +
-      '<button class="btn primary big" data-act="create">この設定で、部屋をつくる</button><p class="note">つくった人が幹事です。部屋は30人まで。人数より多くは回せないので、回数は人数に合わせて少なくなることがあります。</p></div>' + vKeep();
+      '<button class="btn primary big" data-act="create">この設定で、部屋をつくる</button><p class="note">つくった人が幹事です。部屋は30人まで。自分の題は自分に回さないので、回せる回数は「（人数−1）×題の数」までです（2人・題1つなら1回、2人・題2つなら2回、3人・題1つなら2回）。</p></div>' + vKeep();
   }
   function vInvite() {
     var url = location.origin + location.pathname + '?r=' + rid, svg = '';
@@ -222,7 +222,7 @@ details summary { cursor: pointer; font-weight: 700; }
     return '<ul class="mem">' + us.map(function (u) { var ok = mark ? mark(u) : false; return '<li class="' + (ok ? 'ok' : '') + '">' + (ok ? '✓ ' : '') + esc(mname(u)) + (u === room.host ? '（幹事）' : '') + (room.members[u].late ? '（途中から）' : '') + '</li>'; }).join('') + '</ul>';
   }
   function vOpen() {
-    var n = room.st.daiN, mine = (room.dais || {})[me.uid], h = head(room.name) + '<p><span class="pill">集まり中</span>　一句' + room.st.kuMin + '分・' + room.st.turns + '回・題はひとり' + n + 'つ</p>';
+    var n = room.st.daiN, mine = (room.dais || {})[me.uid], cnt0 = Object.keys(room.members).length, real = turnsOf(cnt0, n, room.st.turns), h = head(room.name) + '<p><span class="pill">集まり中</span>　一句' + room.st.kuMin + '分・' + real + '回・題はひとり' + n + 'つ</p>' + (real < room.st.turns ? '<p class="note">回す回数は' + room.st.turns + '回の設定ですが、いまの人数（' + cnt0 + '人）では' + real + '回になります。自分の題が自分に回らないようにするためです。人が増えると、' + room.st.turns + '回まで増えます。</p>' : '');
     h += '<div class="panel"><b>題を出す</b><p class="note">みじかい言葉で（12文字まで）。季語でも、ものの名前でも。だれの題かは、伏せて回ります。</p>';
     for (var i = 0; i < n; i++) h += '<label for="dai' + i + '">題' + (n > 1 ? (i + 1) : '') + '</label><input type="text" id="dai' + i + '" data-f="dai" data-i="' + i + '" maxlength="12" value="' + esc(d.dais[i] != null && d.dais[i] !== '' ? d.dais[i] : (mine && mine[i]) || '') + '">';
     h += '<button class="btn primary big" data-act="dais">' + (mine ? '題を入れなおす' : '題を袋に入れる') + '</button>' + (mine ? '<p class="note">✓ 袋に入れました。はじまるまで、直せます。</p>' : '') + '</div>';
@@ -266,7 +266,7 @@ details summary { cursor: pointer; font-weight: 700; }
     var h = head(room.name) + '<p><span class="pill">結果</span>　点の高い順（右から）。' + (room.openAll ? '' : '作者は、幹事が明かします。') + '</p>';
     h += ks.length ? '<div class="tzs">' + ks.map(function (k) { return vTz(k, 'done', T); }).join('') + '</div>' : '<p>句は、ありませんでした。</p>';
     if (isHost() && !room.openAll && ks.length) h += '<div class="panel"><b>幹事</b><p class="note">句ごとの「作者」ボタンで、ひとつずつ。または、まとめて。</p><button class="btn primary big" data-act="openall">作者を、ぜんぶ明かす</button></div>';
-    h += '<div class="panel"><b>結果を残す</b><div class="row"><button class="btn small" data-act="copy-res">結果を文字でコピー</button></div><p class="note">作者の名前は、明かされた句だけに入ります。</p></div>';
+    h += '<div class="panel"><b>結果を残す</b><div class="row"><button class="btn small" data-act="copy-res">結果を文字でコピー</button></div><p class="note">作者の名前は、明かされた句だけに入ります。</p><details><summary>結果の文を見る</summary><textarea readonly rows="8" id="restx">' + esc(resultText()) + '</textarea></details></div>';
     if (mineN) {
       if (isReg()) h += '<div class="panel"><b>あなたの句（' + mineN + '句）</b><p>' + (d.stocked ? '✓ ストッ句に入れました。<a href="./">俳句の裾野</a>の「ストッ句」で見られます。' : 'ストッ句に入れています…') + '</p>' + (d.stocked ? '' : '<button class="btn small" data-act="stock">ストッ句に入れる</button>') + '</div>';
       else h += '<div class="panel warn"><b>あなたの句（' + mineN + '句）は、このままだと消えます</b><p>登録なしで参加した方の句は、部屋といっしょに消えます。<b>俳句の裾野に登録すると、ストッ句に残せます</b>（無料）。</p>' +
@@ -275,7 +275,7 @@ details summary { cursor: pointer; font-weight: 700; }
     h += '<div class="panel"><p class="note">🗑 この部屋は、<b>' + jstWhen(room.delAt || ((room.doneAt || Date.now()) + KEEP_MS)) + 'ごろ</b>に消えます（結果から24時間）。幹事が終わらせると、すぐ消えます。</p></div>';
     return h + vEnd() + '<p class="note" style="text-align:center"><a href="fukuro.html">あたらしい部屋をつくる</a>　・　<a href="./">俳句の裾野へ</a></p>';
   }
-  function vEnd() { return isHost() ? '<div class="panel"><details><summary>この部屋を終わる（消す）</summary><p class="note">部屋と、中の題・句・選が、すぐに消えます。もとに戻せません。登録している人のストッ句に入った句は、残ります。</p><button class="btn small" data-act="end">終わって、消す</button></details></div>' : ''; }
+  function vEnd() { return isHost() ? '<div class="panel"><details><summary>この部屋を終わる（消す）</summary><p class="note">部屋と、中の題・句・選が、すぐに消えます。もとに戻せません。登録している人のストッ句に入った句は、残ります。</p><button class="btn small" data-act="end">終わって、消す（押すと、すぐ消えます）</button></details></div>' : ''; }
 
   function view() {
     if (!me) return vGate();
@@ -309,6 +309,7 @@ details summary { cursor: pointer; font-weight: 700; }
     if (a === 'anon') {
       if (!String(d.haigo || '').trim()) { toast('俳号（呼び名）を入れてください'); return; }
       try { localStorage.setItem('fk-haigo', String(d.haigo).trim()); } catch (_) {}
+      autoJoin = !!rid; /* 部屋のURLから来た人は、そのまま部屋に入る（もう一度押さなくてよいように） */
       auth.signInAnonymously().catch(function (e) { if (e && (e.code === 'auth/operation-not-allowed' || e.code === 'auth/admin-restricted-operation')) { anonOff = true; render(); } else toast('入れませんでした。電波を確かめて、もう一度'); });
     }
     else if (a === 'create') createRoom();
@@ -328,7 +329,7 @@ details summary { cursor: pointer; font-weight: 700; }
     else if (a === 'link-mail') linkMail();
     else if (a === 'link-g') linkGoogle();
     else if (a === 'link-x') linkX();
-    else if (a === 'end') { if (isHost() && window.confirm('この部屋を終わって、消しますか？ もとに戻せません。')) ref().delete().catch(fail); }
+    else if (a === 'end') { if (isHost()) { b.disabled = true; b.textContent = '消しています…'; ref().delete().then(function () { toast('部屋を消しました'); }).catch(fail); } }
   });
 
   /* ---- 時計：残り時間の表示と、時間が来たときの自動の進行 ---- */
@@ -350,6 +351,7 @@ details summary { cursor: pointer; font-weight: 700; }
     unsub = ref().onSnapshot(function (s) {
       if (!s.exists) { room = null; roomGone = true; render(); return; }
       var prev = room; room = s.data(); roomGone = false;
+      if (autoJoin) { autoJoin = false; if (!amIn() && room.status !== 'done' && String(d.haigo || '').trim()) { joinRoom(); return; } }
       if (room.status === 'done' && isReg() && !d.stocked) { var done0 = false; try { done0 = localStorage.getItem('fk-st-' + rid) === '1'; } catch (_) {} if (done0) d.stocked = true; else saveStock(true); }
       if (prev && prev.status === 'ku' && room.status === 'ku' && prev.turn !== room.turn) { try { navigator.vibrate && navigator.vibrate(120); } catch (_) {} }
       render();
