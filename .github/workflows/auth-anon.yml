@@ -2,7 +2,7 @@ name: 匿名ログイン（袋回しの登録なし入室）の設定
 on:
   workflow_dispatch:
     inputs:
-      on:
+      enable:
         description: '1 なら有効にする。空なら、いまの状態を見るだけ'
         default: ''
 jobs:
@@ -15,5 +15,5 @@ jobs:
           node-version: 22
       - env:
           SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          ON: ${{ github.event.inputs.on }}
+          ON: ${{ github.event.inputs.enable }}
         run: node tools/auth-anon.js
