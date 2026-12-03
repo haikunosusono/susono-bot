@@ -626,6 +626,7 @@ h3.sec { font-size: 1rem; }
 .note.center { text-align: center; }
 .guestw .actions .btn small { display: block; font-size: .72rem; font-weight: 400; color: var(--ink-soft); }
 .guestw .btn.big { font-size: 1.05rem; padding: 12px 18px; }
+a.btn { text-decoration: none; display: inline-block; text-align: center; }
 .res.stage { border: 2px solid var(--accent2); background: var(--accent2-soft); border-radius: 18px; padding: 12px 14px 16px; }
 .stagebadge { grid-column: 1 / -1; justify-self: start; align-self: start; display: inline-block; writing-mode: horizontal-tb; background: var(--accent2); color: #fff; padding: 3px 12px; border-radius: 999px; font-size: .85rem; }
 .wbadge { background: var(--tile3); }
@@ -982,7 +983,7 @@ body[data-mine="light"] .cmi.own .cmtag{background:var(--tile2);color:inherit}
   function ds(n) { return new Date(n * 86400000).toISOString().slice(0, 10); }
   function dn(str) { var p = str.split('-'); return Math.floor(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 86400000); }
   /* 画面の日付の横に出る、版の名前。お渡しのたびに新しくします */
-  var APP_VER = 'v2026.12.03c';
+  var APP_VER = 'v2026.12.03d';
   /* 新しい版が公開されたら、上の「更新」ボタンを赤くして知らせる（10分ごと・画面にもどったときに確かめる） */
   var newVer = false, verChecked = false, verErr = '';
   function checkVer() {
@@ -7038,6 +7039,7 @@ var C={ph:'#3a3530',sc:'#fffdf6',bar:'#e8e0cc',ink:'#2b2620',sub:'#6b6254',ac:'#
       '<button class="btn" data-act="tut">俳句とは？<small>季語と取り合わせ・2分</small></button>' +
       '<button class="btn" data-act="demo-start">🐸 体験句会<small>ボット相手・保存なし</small></button>' +
       '<button class="btn" data-act="tk-start">🧩 句づくり<small>フレーズと季語で・3分</small></button>' +
+      '<a class="btn" href="fukuro.html">🎒 袋回し<small>仲間と・題を回して一句</small></a>' +
       '</div>' +
       '<p class="note">登録すると、毎日の定例句会（21時・23時・25時、土日祝は昼も）に参加でき、つくった句が「ストッ句」に残ります。</p></section>';
   }
