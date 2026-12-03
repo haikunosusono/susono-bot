@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>袋回し｜俳句の裾野</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="題を出し合って、回ってきた題で一句。句会の遊び「袋回し」を、スマホで。登録なしでも参加できます。">
+<link rel="icon" href="icon-192.png">
+<style>
+:root { --bg: #eef0ec; --paper: #fafaf7; --ink: #1c2230; --soft: #4b5565; --line: #d3d8d2; --accent: #2a7a6a; --accent-ink: #fff; --warn: #8f5a0c; --warn-bg: #fdf3dc; --serif: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif; font-size: 16px; line-height: 1.7; }
+#app { max-width: 640px; margin: 0 auto; padding: 16px 16px 80px; }
+h1 { font-family: var(--serif); font-size: 1.5rem; margin: 6px 0 0; }
+h1 small { display: block; font-size: .8rem; color: var(--soft); font-family: inherit; font-weight: 400; }
+h2 { font-size: 1.05rem; margin: 22px 0 8px; }
+p { margin: 8px 0; }
+.note { font-size: .86rem; color: var(--soft); }
+.panel { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 12px 0; }
+.warn { background: var(--warn-bg); border-color: #e6cf94; color: #5a3a06; }
+label { display: block; font-size: .86rem; color: var(--soft); margin: 10px 0 4px; }
+input[type=text], input[type=email], input[type=password], select, textarea { width: 100%; font: inherit; font-size: 1rem; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: inherit; }
+.btn { display: inline-block; font: inherit; font-weight: 700; padding: 11px 16px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; text-decoration: none; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.big { display: block; width: 100%; text-align: center; margin-top: 12px; }
+.btn[disabled] { opacity: .5; cursor: default; }
+.btn.small { padding: 6px 12px; font-size: .86rem; }
+.btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.pill { display: inline-block; font-size: .78rem; border-radius: 999px; padding: 2px 10px; background: #e3ece8; color: #1f5a4e; }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 8px 0; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.bar b { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.dai { font-family: var(--serif); font-size: 2rem; text-align: center; padding: 18px 8px; background: #fff; border: 2px solid var(--accent); border-radius: 14px; margin: 10px 0; }
+.dai small { display: block; font-size: .8rem; color: var(--soft); font-family: sans-serif; }
+.mem { list-style: none; padding: 0; margin: 6px 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.mem li { background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 2px 12px; font-size: .9rem; }
+.mem li.ok { border-color: var(--accent); }
+.tzs { display: flex; flex-direction: row-reverse; gap: 10px; overflow-x: auto; padding: 8px 2px 14px; }
+.tz { flex: 0 0 auto; background: #fffdf6; border: 1px solid #d9d2bd; border-radius: 4px; box-shadow: 0 2px 6px rgba(0,0,0,.08); padding: 12px 8px 8px; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 76px; }
+.tz .ku { writing-mode: vertical-rl; font-family: var(--serif); font-size: 1.25rem; letter-spacing: .08em; height: 17em; line-height: 1.5; }
+.tz .ku small { font-size: .78rem; color: var(--soft); margin-top: 1em; }
+.tz .d { font-size: .72rem; color: var(--soft); writing-mode: vertical-rl; height: auto; max-height: 8em; }
+.tz .v { display: flex; flex-direction: column; gap: 6px; }
+.tz .v .btn { padding: 4px 10px; font-size: .95rem; }
+.tz.mine { background: #f1efe6; }
+.tz .pt { font-weight: 700; font-size: .9rem; }
+.rank { counter-reset: r; list-style: none; padding: 0; }
+#qr { text-align: center; } #qr svg, #qr img { width: 180px; height: 180px; background: #fff; padding: 8px; border-radius: 8px; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #1c2230; color: #fff; padding: 10px 16px; border-radius: 999px; font-size: .9rem; z-index: 99; max-width: 90vw; }
+a { color: var(--accent); }
+details summary { cursor: pointer; font-weight: 700; }
+</style>
+</head>
+<body>
+<div id="app"><p class="note">よみこみ中…</p></div>
+<script src="vendor/firebase-app-compat.js"></script>
+<script src="vendor/firebase-auth-compat.js"></script>
+<script src="vendor/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script>
+/* 袋回し：題を出し合い、題の入った袋が時間ごとに回る。回ってきた題で一句。
+   部屋は fukuro/{部屋のid} に置く。登録なしの人は「匿名ログイン」で入る（句は部屋といっしょに消える）。
+   登録している人の句は、結果のときにストッ句へ。部屋は、結果から24時間で消す（tools/fukuro-clean.js）。 */
+(function () {
+  'use strict';
+  var app = document.getElementById('app');
+  if (!window.firebase || !window.FIREBASE_CONFIG) { app.innerHTML = '<p>うまく開けませんでした。少しおいて、もう一度ひらいてください。</p>'; return; }
+  firebase.initializeApp(window.FIREBASE_CONFIG);
+  var auth = firebase.auth(), db = firebase.firestore(), FV = firebase.firestore.FieldValue;
+  try { auth.languageCode = 'ja'; } catch (_) {}
+  var DAY = 24 * 3600 * 1000, KEEP_MS = DAY; /* 結果から消すまで */
+  var rid = (new URLSearchParams(location.search)).get('r') || '';
+  var me = null, authKnown = false, room = null, roomGone = false, unsub = null, busy = false, anonOff = false;
+  var d = { haigo: '', name: '', kuMin: 3, turns: 3, daiN: 1, namiN: 3, selMin: 10, dais: ['', '', ''], ku: '', kuFor: -1, email: '', pass: '', showReg: false, stocked: false };
+  try { d.haigo = localStorage.getItem('fk-haigo') || ''; } catch (_) {}
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function toast(m) { var t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3200); }
+  function hash(s) { var h = 2166136261; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function mmss(ms) { ms = Math.max(0, ms); var s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+  function jstDate(t) { return new Date((t || Date.now()) + 9 * 3600 * 1000).toISOString().slice(0, 10); }
+  function jstWhen(t) { var x = new Date(t + 9 * 3600 * 1000); return (x.getUTCMonth() + 1) + '月' + x.getUTCDate() + '日 ' + x.getUTCHours() + '時' + ('0' + x.getUTCMinutes()).slice(-2) + '分'; }
+  function ref() { return db.collection('fukuro').doc(rid); }
+  function isReg() { return !!(me && !me.isAnonymous); }
+  function isHost() { return !!(room && me && room.host === me.uid); }
+  function amIn() { return !!(room && me && room.members && room.members[me.uid]); }
+  function order() { return (room && room.order) || []; }
+  function inOrder() { return !!(me && order().indexOf(me.uid) >= 0); }
+  function mname(u) { var m = room && room.members && room.members[u]; return m ? m.haigo : '？'; }
+  function fail(e) { busy = false; var c = e && e.code || ''; toast(c === 'permission-denied' ? 'この操作は、できませんでした（部屋が終わったか、入りなおしが必要です）' : 'うまくいきませんでした。電波を確かめて、もう一度'); render(); }
+
+  /* ---- 袋の回りかた：t回目に、i番目の人に来る題 ---- */
+  function turnsOf(n, daiN, want) { return Math.max(1, Math.min(want, Math.max(1, n - 1) * daiN)); }
+  function bagFor(i, t) {
+    var od = order(), n = od.length, daiN = (room.st && room.st.daiN) || 1;
+    var shift = n > 1 ? 1 + (t % (n - 1)) : 0, owner = od[(i + shift) % n], layer = n > 1 ? Math.floor(t / (n - 1)) % daiN : t % daiN;
+    var list = (room.dais && room.dais[owner]) || [], dai = String(list[layer] || list[0] || '').trim() || '当季雑詠';
+    return { owner: owner, dai: dai };
+  }
+  function turnEntries(t) { var p = 't' + t + '_', o = []; Object.keys(room.entries || {}).forEach(function (k) { if (k.indexOf(p) === 0) o.push(k); }); return o; }
+  function allEntries() { return Object.keys(room.entries || {}).filter(function (k) { return room.entries[k] && String(room.entries[k].ku || '').trim(); }).sort(function (a, b) { return hash(a + rid) - hash(b + rid); }); }
+  function eOwner(k) { return k.slice(k.indexOf('_') + 1); }
+  function tally() {
+    var T = {}; allEntries().forEach(function (k) { T[k] = { toku: 0, nami: 0, pts: 0 }; });
+    Object.keys(room.votes || {}).forEach(function (u) { var v = room.votes[u] || {}; (v.toku || []).forEach(function (k) { if (T[k] && eOwner(k) !== u) { T[k].toku++; T[k].pts += 2; } }); (v.nami || []).forEach(function (k) { if (T[k] && eOwner(k) !== u) { T[k].nami++; T[k].pts += 1; } }); });
+    return T;
+  }
+  function myVote() { var v = (room.votes && me && room.votes[me.uid]) || {}; return { toku: (v.toku || []).slice(), nami: (v.nami || []).slice() }; }
+
+  /* ---- 書きこみ ---- */
+  function createRoom() {
+    var hg = String(d.haigo || '').trim(); if (!hg) { toast('俳号（呼び名）を入れてください'); return; }
+    if (busy) return; busy = true;
+    var id = ''; var cs = 'abcdefghijkmnpqrstuvwxyz23456789'; var rv = new Uint8Array(20); (window.crypto || window.msCrypto).getRandomValues(rv); for (var i = 0; i < 20; i++) id += cs[rv[i] % cs.length];
+    var m = {}; m[me.uid] = { haigo: hg.slice(0, 20), at: Date.now(), reg: isReg() };
+    try { localStorage.setItem('fk-haigo', hg); } catch (_) {}
+    db.collection('fukuro').doc(id).set({ name: String(d.name || '').trim().slice(0, 30) || '袋回しの会', host: me.uid, createdAt: Date.now(), status: 'open', st: { kuMin: +d.kuMin, turns: +d.turns, daiN: +d.daiN, namiN: +d.namiN, selMin: +d.selMin }, members: m, dais: {}, entries: {}, votes: {}, opened: {} })
+      .then(function () { location.href = 'fukuro.html?r=' + id; }).catch(fail);
+  }
+  function joinRoom() {
+    var hg = String(d.haigo || '').trim(); if (!hg) { toast('俳号（呼び名）を入れてください'); return; }
+    if (Object.keys(room.members || {}).length >= 30) { toast('この部屋は、いっぱいです（30人まで）'); return; }
+    try { localStorage.setItem('fk-haigo', hg); } catch (_) {}
+    var p = {}; p['members.' + me.uid] = { haigo: hg.slice(0, 20), at: Date.now(), reg: isReg(), late: room.status !== 'open' };
+    ref().update(p).catch(fail);
+  }
+  function saveDais() {
+    var n = room.st.daiN, list = d.dais.slice(0, n).map(function (x) { return String(x || '').trim().slice(0, 12); });
+    if (list.some(function (x) { return !x; })) { toast('題を' + n + 'つ、入れてください'); return; }
+    var p = {}; p['dais.' + me.uid] = list; ref().update(p).then(function () { toast('題を袋に入れました'); }).catch(fail);
+  }
+  function startRoom() {
+    var od = Object.keys(room.members).filter(function (u) { return !room.members[u].late; }).sort(function (a, b) { return (room.members[a].at || 0) - (room.members[b].at || 0); });
+    ref().update({ status: 'ku', order: od, T: turnsOf(od.length, room.st.daiN, room.st.turns), turn: 0, turnAt: Date.now() }).catch(fail);
+  }
+  function submitKu() {
+    var ku = String(d.ku || '').replace(/\s+$/, '').slice(0, 40); if (!ku.trim()) { toast('句を入れてください'); return; }
+    var t = room.turn, b = bagFor(order().indexOf(me.uid), t), p = {};
+    p['entries.t' + t + '_' + me.uid] = { dai: b.dai, from: b.owner, ku: ku, at: Date.now() };
+    ref().update(p).then(function () { toast('袋に入れました。時間まで、直せます'); }).catch(fail);
+  }
+  var advancing = false;
+  function advance(from, force) {
+    if (advancing) return; advancing = true;
+    db.runTransaction(function (tx) {
+      return tx.get(ref()).then(function (s) {
+        if (!s.exists) return; var r = s.data();
+        if (from === 'ku') { if (r.status !== 'ku' || r.turn !== room.turn) return; if (r.turn + 1 < r.T) tx.update(ref(), { turn: r.turn + 1, turnAt: Date.now() }); else tx.update(ref(), { status: 'sel', selAt: Date.now() }); }
+        else if (from === 'sel') { if (r.status !== 'sel') return; tx.update(ref(), { status: 'done', doneAt: Date.now(), delAt: Date.now() + KEEP_MS }); }
+      });
+    }).catch(function () {}).then(function () { advancing = false; });
+  }
+  function vote(k, kind) {
+    if (eOwner(k) === me.uid) return;
+    var v = myVote(), other = kind === 'toku' ? 'nami' : 'toku', max = kind === 'toku' ? 1 : room.st.namiN, i = v[kind].indexOf(k);
+    if (i >= 0) v[kind].splice(i, 1);
+    else { var j = v[other].indexOf(k); if (j >= 0) v[other].splice(j, 1); if (kind === 'toku') v.toku = [k]; else { if (v.nami.length >= max) { toast('並選は' + max + '句までです'); return; } v.nami.push(k); } }
+    var p = {}; p['votes.' + me.uid] = v; ref().update(p).catch(fail);
+  }
+  function openAuthor(k) { var p = {}; p['opened.' + k] = true; ref().update(p).catch(fail); }
+  function resultText() {
+    var T = tally(), ks = allEntries().sort(function (a, b) { return T[b].pts - T[a].pts; });
+    return '袋回し「' + room.name + '」 ' + jstDate(room.doneAt || Date.now()) + '\n\n' + ks.map(function (k) { var e = room.entries[k]; return T[k].pts + '点（特選' + T[k].toku + '・並選' + T[k].nami + '）　' + e.ku + '　　題「' + e.dai + '」' + ((room.openAll || (room.opened || {})[k]) ? '　' + mname(eOwner(k)) : ''); }).join('\n') + '\n\n#俳句の裾野 #袋回し';
+  }
+  /* 登録している人：自分の句を、ストッ句へ（同じ句を二度入れないよう、文書の名前を決めておく） */
+  function saveStock(quiet) {
+    if (!isReg() || !room) return;
+    var mine = Object.keys(room.entries || {}).filter(function (k) { return eOwner(k) === me.uid && String(room.entries[k].ku || '').trim(); });
+    if (!mine.length) { if (!quiet) toast('この会に、あなたの句はありません'); return; }
+    var col = db.collection('data/users/' + me.uid), day = jstDate(room.doneAt || Date.now());
+    Promise.all(mine.map(function (k) { var e = room.entries[k]; return col.doc('fk-' + rid.slice(0, 8) + '-' + k.split('_')[0]).set({ date: day, series: 'x', ch: '袋回し「' + e.dai + '」　' + room.name, a: e.ku, b: '', c: '', conf: 'f', at: Date.now() }); }))
+      .then(function () { d.stocked = true; try { localStorage.setItem('fk-st-' + rid, '1'); } catch (_) {} if (!quiet) toast(mine.length + '句を、ストッ句に入れました'); render(); })
+      .catch(function () { if (!quiet) toast('ストッ句に入れられませんでした。もう一度どうぞ'); });
+  }
+  /* 登録なしで入った人が、そのまま登録する（同じ人のまま、句を残せる） */
+  function afterLink() { return me.getIdToken(true).then(function () { var p = {}; p['members.' + me.uid + '.reg'] = true; return ref().update(p).catch(function () {}); }).then(function () { toast('登録しました。句を、ストッ句に入れます'); d.showReg = false; saveStock(); render(); }); }
+  function linkMail() {
+    var em = String(d.email || '').trim(), pw = String(d.pass || ''); if (!em || pw.length < 6) { toast('メールアドレスと、6文字以上のパスワードを入れてください'); return; }
+    me.linkWithCredential(firebase.auth.EmailAuthProvider.credential(em, pw)).then(afterLink).catch(function (e) { toast(e && e.code === 'auth/email-already-in-use' ? 'このメールアドレスは、もう登録があります。俳句の裾野でログインしてください' : e && e.code === 'auth/invalid-email' ? 'メールアドレスの形を、確かめてください' : '登録できませんでした。もう一度どうぞ'); });
+  }
+  function linkGoogle() { me.linkWithPopup(new firebase.auth.GoogleAuthProvider()).then(afterLink).catch(function (e) { toast(e && e.code === 'auth/credential-already-in-use' ? 'このGoogleアカウントは、もう登録があります。俳句の裾野でログインしてください' : '登録できませんでした。もう一度どうぞ'); }); }
+
+  /* ---- 画面 ---- */
+  function head(sub) { return '<h1>🎒 袋回し<small>' + esc(sub || '俳句の裾野') + '</small></h1>'; }
+  function vHow() {
+    return '<details class="panel"><summary>袋回しとは</summary><p>句会の遊びです。みんなが題を出して袋に入れ、袋を回します。回ってきた袋の題で、決まった時間のうちに一句。時間が来たら、袋はとなりの人へ。まわし終えたら、だれの句か伏せたまま選びあいます。</p><p class="note">通話のしくみは、ありません。離れてあそぶときは、電話やビデオ通話とあわせてどうぞ。</p></details>';
+  }
+  function vKeep() {
+    return '<div class="panel warn"><b>句の残りかた</b><p>・俳句の裾野に<b>登録している人</b>：自分の句が、結果のときに「ストッ句」に入ります。<br>・<b>登録なしの人</b>：句は、部屋といっしょに消えます（結果が出てから24時間後）。残したいときは、結果の画面から登録できます。</p></div>';
+  }
+  function vGate() {
+    var h = head(rid ? '部屋に入る' : '部屋をつくる') + vHow();
+    if (!authKnown) return h + '<p class="note">よみこみ中…</p>';
+    h += '<div class="panel"><label for="hg">俳号（呼び名）</label><input type="text" id="hg" data-f="haigo" maxlength="20" value="' + esc(d.haigo) + '" placeholder="例：はなこ">';
+    if (anonOff) h += '<p class="note">いま、登録なしの入室は準備中です。俳句の裾野にログインしてから、このページをひらいてください。</p>';
+    else h += '<button class="btn primary big" data-act="anon">登録なしで入る</button>';
+    h += '<a class="btn big" href="./">俳句の裾野にログイン・登録して入る</a><p class="note">ログインしたあと、このページのURL（またはQRコード）を、もう一度ひらいてください。</p></div>' + vKeep();
+    return h;
+  }
+  function vCreate() {
+    function sel(k, list, unit) { return '<select data-f="' + k + '">' + list.map(function (v) { return '<option value="' + v + '"' + (+d[k] === v ? ' selected' : '') + '>' + v + unit + '</option>'; }).join('') + '</select>'; }
+    return head('部屋をつくる') + vHow() + '<div class="panel"><p class="pill">' + (isReg() ? 'ログイン中' : '登録なしで参加中') + '</p>' +
+      '<label for="hg">あなたの俳号（呼び名）</label><input type="text" id="hg" data-f="haigo" maxlength="20" value="' + esc(d.haigo) + '">' +
+      '<label for="nm">会の名前</label><input type="text" id="nm" data-f="name" maxlength="30" value="' + esc(d.name) + '" placeholder="袋回しの会">' +
+      '<div class="grid2"><div><label>一句の時間</label>' + sel('kuMin', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], '分') + '</div><div><label>回す回数</label>' + sel('turns', [1, 2, 3, 4, 5], '回') + '</div>' +
+      '<div><label>ひとりの題の数</label>' + sel('daiN', [1, 2, 3], 'つ') + '</div><div><label>並選の数（特選は1句）</label>' + sel('namiN', [1, 2, 3, 4, 5], '句') + '</div>' +
+      '<div><label>選句の時間</label>' + sel('selMin', [5, 10, 15, 20, 30], '分') + '</div></div>' +
+      '<button class="btn primary big" data-act="create">この設定で、部屋をつくる</button><p class="note">つくった人が幹事です。部屋は30人まで。人数より多くは回せないので、回数は人数に合わせて少なくなることがあります。</p></div>' + vKeep();
+  }
+  function vInvite() {
+    var url = location.origin + location.pathname + '?r=' + rid, svg = '';
+    try { var q = qrcode(0, 'M'); q.addData(url); q.make(); svg = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch (_) {}
+    return '<div class="panel"><b>仲間を呼ぶ</b><div id="qr">' + svg + '</div><p class="note">このQRコードを読んでもらうか、URLを送ってください。URLを知っている人は、だれでも入れます。送る相手を、えらんでください。</p><div class="row"><button class="btn small" data-act="copy-url">URLをコピー</button></div></div>';
+  }
+  function vMembers(mark) {
+    var us = Object.keys(room.members || {}).sort(function (a, b) { return (room.members[a].at || 0) - (room.members[b].at || 0); });
+    return '<ul class="mem">' + us.map(function (u) { var ok = mark ? mark(u) : false; return '<li class="' + (ok ? 'ok' : '') + '">' + (ok ? '✓ ' : '') + esc(mname(u)) + (u === room.host ? '（幹事）' : '') + (room.members[u].late ? '（途中から）' : '') + '</li>'; }).join('') + '</ul>';
+  }
+  function vOpen() {
+    var n = room.st.daiN, mine = (room.dais || {})[me.uid], h = head(room.name) + '<p><span class="pill">集まり中</span>　一句' + room.st.kuMin + '分・' + room.st.turns + '回・題はひとり' + n + 'つ</p>';
+    h += '<div class="panel"><b>題を出す</b><p class="note">みじかい言葉で（12文字まで）。季語でも、ものの名前でも。だれの題かは、伏せて回ります。</p>';
+    for (var i = 0; i < n; i++) h += '<label for="dai' + i + '">題' + (n > 1 ? (i + 1) : '') + '</label><input type="text" id="dai' + i + '" data-f="dai" data-i="' + i + '" maxlength="12" value="' + esc(d.dais[i] != null && d.dais[i] !== '' ? d.dais[i] : (mine && mine[i]) || '') + '">';
+    h += '<button class="btn primary big" data-act="dais">' + (mine ? '題を入れなおす' : '題を袋に入れる') + '</button>' + (mine ? '<p class="note">✓ 袋に入れました。はじまるまで、直せます。</p>' : '') + '</div>';
+    h += '<h2>集まった人（' + Object.keys(room.members).length + '人）</h2>' + vMembers(function (u) { return !!(room.dais || {})[u]; }) + '<p class="note">✓ は、題を入れた人。</p>';
+    if (isHost()) { var cnt = Object.keys(room.members).length; h += '<div class="panel"><b>幹事</b><p class="note">みんなの題がそろったら、はじめます。題を入れていない人の袋は「当季雑詠」になります。' + (cnt < 2 ? 'ひとりでも、ためしに回せます。' : '') + '</p><button class="btn primary big" data-act="start">はじめる（' + cnt + '人・' + turnsOf(cnt, n, room.st.turns) + '回）</button></div>'; }
+    else h += '<p class="note">幹事が「はじめる」を押すと、袋が回りはじめます。このまま、お待ちください。</p>';
+    return h + vInvite() + vKeep() + vEnd();
+  }
+  function vKu() {
+    var t = room.turn, T = room.T, left = room.turnAt + room.st.kuMin * 60000 - Date.now(), done = turnEntries(t), h = '<div class="bar"><span>' + (t + 1) + ' / ' + T + ' 回目</span><span>残り <b id="tm">' + mmss(left) + '</b></span></div>' + head(room.name);
+    if (!inOrder()) return h + '<div class="panel"><p>いま、袋が回っています。途中から来た方は、<b>選句から</b>参加できます。このまま、お待ちください。</p></div>' + vMembers(function (u) { return done.indexOf('t' + t + '_' + u) >= 0; });
+    var b = bagFor(order().indexOf(me.uid), t), mineK = 't' + t + '_' + me.uid, mine = (room.entries || {})[mineK];
+    if (d.kuFor !== t) { d.kuFor = t; d.ku = mine ? mine.ku : ''; }
+    h += '<div class="dai"><small>回ってきた題</small>' + esc(b.dai) + '</div>';
+    h += '<div class="panel"><label for="ku">この題で、一句</label><input type="text" id="ku" data-f="ku" maxlength="40" value="' + esc(d.ku) + '" placeholder="五・七・五" autocomplete="off"><button class="btn primary big" data-act="ku">' + (mine ? '入れなおす' : '袋に入れる') + '</button>' + (mine ? '<p class="note">✓ 入れました：' + esc(mine.ku) + '</p>' : '<p class="note">時間が来ると、袋はとなりへ回ります。入れそびれた回は、句なしになります。</p>') + '</div>';
+    h += '<p class="note">入れた人：' + done.length + ' / ' + order().length + '人（全員が入れると、すぐ次へ回ります）</p>' + vMembers(function (u) { return done.indexOf('t' + t + '_' + u) >= 0; });
+    if (isHost()) h += '<div class="panel"><b>幹事</b><div class="row"><button class="btn small" data-act="next">時間を待たずに、次へ回す</button></div></div>' + vEnd();
+    return h;
+  }
+  function vTz(k, mode, T) {
+    var e = room.entries[k], own = eOwner(k) === me.uid, v = mode === 'sel' ? myVote() : null, h = '<div class="tz' + (own ? ' mine' : '') + '">';
+    if (mode === 'done') h += '<span class="pt">' + T[k].pts + '点</span>';
+    h += '<div class="ku">' + esc(e.ku) + (mode === 'done' && (room.openAll || (room.opened || {})[k] || own) ? '<small>' + esc(mname(eOwner(k))) + (own && !(room.openAll || (room.opened || {})[k]) ? '（自分）' : '') + '</small>' : '') + '</div><div class="d">題「' + esc(e.dai) + '」</div>';
+    if (mode === 'sel') h += own ? '<span class="note">自分の句</span>' : (amIn() ? '<div class="v"><button class="btn' + (v.toku.indexOf(k) >= 0 ? ' on' : '') + '" data-act="vote" data-k="' + esc(k) + '" data-kind="toku" aria-label="特選">☆</button><button class="btn' + (v.nami.indexOf(k) >= 0 ? ' on' : '') + '" data-act="vote" data-k="' + esc(k) + '" data-kind="nami" aria-label="並選">○</button></div>' : '');
+    if (mode === 'done') h += '<span class="note">☆' + T[k].toku + ' ○' + T[k].nami + '</span>' + (isHost() && !(room.openAll || (room.opened || {})[k]) ? '<button class="btn small" data-act="open1" data-k="' + esc(k) + '">作者</button>' : '');
+    return h + '</div>';
+  }
+  function vSel() {
+    var left = room.selAt + room.st.selMin * 60000 - Date.now(), ks = allEntries(), v = amIn() ? myVote() : { toku: [], nami: [] }, voted = Object.keys(room.votes || {}).filter(function (u) { var x = room.votes[u] || {}; return (x.toku || []).length || (x.nami || []).length; });
+    var h = '<div class="bar"><span>選句</span><span>残り <b id="tm">' + mmss(left) + '</b></span></div>' + head(room.name);
+    if (!ks.length) return h + '<div class="panel"><p>句が、ひとつも入りませんでした。</p></div>' + (isHost() ? '<div class="panel"><button class="btn primary big" data-act="close">結果へ進む</button></div>' : '');
+    h += '<p>☆ 特選を1句（2点）、○ 並選を' + room.st.namiN + '句まで（1点）。自分の句は選べません。<br><span class="note">いま：☆ ' + v.toku.length + ' / 1　○ ' + v.nami.length + ' / ' + room.st.namiN + '　（押すたびに、すぐ記録されます。しめきりまで、選びなおせます）</span></p>';
+    h += '<p class="note">右から左へ、' + ks.length + '句。横にすべらせて読めます。</p><div class="tzs">' + ks.map(function (k) { return vTz(k, 'sel'); }).join('') + '</div>';
+    h += '<p class="note">選を入れた人：' + voted.length + '人</p>';
+    if (!amIn()) h += '<div class="panel"><p class="note">選に加わるには、俳号を入れて部屋に入ってください。</p><label for="hg">俳号</label><input type="text" id="hg" data-f="haigo" maxlength="20" value="' + esc(d.haigo) + '"><button class="btn primary big" data-act="join">部屋に入る</button></div>';
+    if (isHost()) h += '<div class="panel"><b>幹事</b><p class="note">時間が来ると、自動でしめきって結果が出ます。</p><button class="btn primary big" data-act="close">選をしめきって、結果を出す</button></div>' + vEnd();
+    return h;
+  }
+  function vDone() {
+    var T = tally(), ks = allEntries().sort(function (a, b) { return T[b].pts - T[a].pts || hash(a) - hash(b); }), mineN = ks.filter(function (k) { return eOwner(k) === me.uid; }).length;
+    var h = head(room.name) + '<p><span class="pill">結果</span>　点の高い順（右から）。' + (room.openAll ? '' : '作者は、幹事が明かします。') + '</p>';
+    h += ks.length ? '<div class="tzs">' + ks.map(function (k) { return vTz(k, 'done', T); }).join('') + '</div>' : '<p>句は、ありませんでした。</p>';
+    if (isHost() && !room.openAll && ks.length) h += '<div class="panel"><b>幹事</b><p class="note">句ごとの「作者」ボタンで、ひとつずつ。または、まとめて。</p><button class="btn primary big" data-act="openall">作者を、ぜんぶ明かす</button></div>';
+    h += '<div class="panel"><b>結果を残す</b><div class="row"><button class="btn small" data-act="copy-res">結果を文字でコピー</button></div><p class="note">作者の名前は、明かされた句だけに入ります。</p></div>';
+    if (mineN) {
+      if (isReg()) h += '<div class="panel"><b>あなたの句（' + mineN + '句）</b><p>' + (d.stocked ? '✓ ストッ句に入れました。<a href="./">俳句の裾野</a>の「ストッ句」で見られます。' : 'ストッ句に入れています…') + '</p>' + (d.stocked ? '' : '<button class="btn small" data-act="stock">ストッ句に入れる</button>') + '</div>';
+      else h += '<div class="panel warn"><b>あなたの句（' + mineN + '句）は、このままだと消えます</b><p>登録なしで参加した方の句は、部屋といっしょに消えます。<b>俳句の裾野に登録すると、ストッ句に残せます</b>（無料）。</p>' +
+        (d.showReg ? '<label for="em">メールアドレス</label><input type="email" id="em" data-f="email" value="' + esc(d.email) + '" autocomplete="email"><label for="pw">パスワード（6文字以上）</label><input type="password" id="pw" data-f="pass" value="' + esc(d.pass) + '" autocomplete="new-password"><button class="btn primary big" data-act="link-mail">登録して、句を残す</button><button class="btn big" data-act="link-g">Googleアカウントで登録して、句を残す</button><p class="note">登録すると、<a href="./" target="_blank" rel="noopener">俳句の裾野</a>の毎日の句会や、ストッ句が使えます。</p>' : '<button class="btn primary big" data-act="show-reg">登録して、句を残す</button>') + '</div>';
+    }
+    h += '<div class="panel"><p class="note">🗑 この部屋は、<b>' + jstWhen(room.delAt || ((room.doneAt || Date.now()) + KEEP_MS)) + 'ごろ</b>に消えます（結果から24時間）。幹事が終わらせると、すぐ消えます。</p></div>';
+    return h + vEnd() + '<p class="note" style="text-align:center"><a href="fukuro.html">あたらしい部屋をつくる</a>　・　<a href="./">俳句の裾野へ</a></p>';
+  }
+  function vEnd() { return isHost() ? '<div class="panel"><details><summary>この部屋を終わる（消す）</summary><p class="note">部屋と、中の題・句・選が、すぐに消えます。もとに戻せません。登録している人のストッ句に入った句は、残ります。</p><button class="btn small" data-act="end">終わって、消す</button></details></div>' : ''; }
+
+  function view() {
+    if (!me) return vGate();
+    if (!rid) return vCreate();
+    if (roomGone) return head('部屋') + '<div class="panel"><p>この部屋は、もうありません（終わったか、時間がたって消えました）。</p><a class="btn primary big" href="fukuro.html">あたらしい部屋をつくる</a></div>';
+    if (!room) return head('部屋') + '<p class="note">部屋をひらいています…</p>';
+    if (room.status === 'done') return vDone();
+    if (room.status === 'sel') return vSel();
+    if (!amIn()) {
+      return head(room.name) + vHow() + '<div class="panel"><p>' + (room.status === 'open' ? 'この部屋に入ります。' : 'いま、袋が回っています。途中からの方は、選句から参加できます。') + '</p><label for="hg">俳号（呼び名）</label><input type="text" id="hg" data-f="haigo" maxlength="20" value="' + esc(d.haigo) + '"><button class="btn primary big" data-act="join">部屋に入る</button></div>' + vKeep();
+    }
+    return room.status === 'ku' ? vKu() : vOpen();
+  }
+  var lastSt = null;
+  function render() {
+    var ae = document.activeElement, id = ae && ae.id, ss = null, se = null; try { if (id && 'selectionStart' in ae) { ss = ae.selectionStart; se = ae.selectionEnd; } } catch (_) {}
+    var sx = null; var tz = app.querySelector('.tzs'); if (tz && lastSt === (room && room.status)) sx = tz.scrollLeft;
+    lastSt = room && room.status;
+    app.innerHTML = view();
+    if (id) { var el = document.getElementById(id); if (el) { try { el.focus({ preventScroll: true }); if (ss != null) el.setSelectionRange(ss, se); } catch (_) {} } }
+    var tz2 = app.querySelector('.tzs'); if (tz2) tz2.scrollLeft = sx != null ? sx : tz2.scrollWidth; /* はじめは、右はし（1句目）から */
+  }
+
+  /* ---- 入力・ボタン ---- */
+  app.addEventListener('input', function (ev) {
+    var t = ev.target, f = t && t.dataset && t.dataset.f; if (!f) return;
+    if (f === 'dai') d.dais[+t.dataset.i] = t.value; else d[f] = t.value;
+  });
+  app.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-act]'); if (!b) return; var a = b.dataset.act;
+    if (a === 'anon') {
+      if (!String(d.haigo || '').trim()) { toast('俳号（呼び名）を入れてください'); return; }
+      try { localStorage.setItem('fk-haigo', String(d.haigo).trim()); } catch (_) {}
+      auth.signInAnonymously().catch(function (e) { if (e && (e.code === 'auth/operation-not-allowed' || e.code === 'auth/admin-restricted-operation')) { anonOff = true; render(); } else toast('入れませんでした。電波を確かめて、もう一度'); });
+    }
+    else if (a === 'create') createRoom();
+    else if (a === 'join') joinRoom();
+    else if (a === 'dais') saveDais();
+    else if (a === 'start') { if (isHost()) startRoom(); }
+    else if (a === 'ku') submitKu();
+    else if (a === 'next') { if (isHost()) advance('ku', true); }
+    else if (a === 'close') { if (isHost()) advance('sel', true); }
+    else if (a === 'vote') vote(b.dataset.k, b.dataset.kind);
+    else if (a === 'open1') { if (isHost()) openAuthor(b.dataset.k); }
+    else if (a === 'openall') { if (isHost()) ref().update({ openAll: true }).catch(fail); }
+    else if (a === 'copy-url') { var u = location.origin + location.pathname + '?r=' + rid; try { navigator.clipboard.writeText(u).then(function () { toast('URLをコピーしました'); }, function () { window.prompt('このURLを送ってください', u); }); } catch (_) { window.prompt('このURLを送ってください', u); } }
+    else if (a === 'copy-res') { var tx = resultText(); try { navigator.clipboard.writeText(tx).then(function () { toast('結果をコピーしました'); }, function () { window.prompt('結果', tx); }); } catch (_) { window.prompt('結果', tx); } }
+    else if (a === 'stock') saveStock();
+    else if (a === 'show-reg') { d.showReg = true; render(); }
+    else if (a === 'link-mail') linkMail();
+    else if (a === 'link-g') linkGoogle();
+    else if (a === 'end') { if (isHost() && window.confirm('この部屋を終わって、消しますか？ もとに戻せません。')) ref().delete().catch(fail); }
+  });
+
+  /* ---- 時計：残り時間の表示と、時間が来たときの自動の進行 ---- */
+  setInterval(function () {
+    if (!room || !me) return;
+    var tm = document.getElementById('tm');
+    if (room.status === 'ku') {
+      var left = room.turnAt + room.st.kuMin * 60000 - Date.now(); if (tm) tm.textContent = mmss(left);
+      var all = turnEntries(room.turn).length >= order().length && order().length > 0;
+      if (amIn() && (left <= 0 || (all && Date.now() - room.turnAt > 4000))) advance('ku');
+    } else if (room.status === 'sel') {
+      var l2 = room.selAt + room.st.selMin * 60000 - Date.now(); if (tm) tm.textContent = mmss(l2);
+      if (amIn() && l2 <= 0) advance('sel');
+    }
+  }, 1000);
+
+  function watch() {
+    if (unsub || !rid || !me) return;
+    unsub = ref().onSnapshot(function (s) {
+      if (!s.exists) { room = null; roomGone = true; render(); return; }
+      var prev = room; room = s.data(); roomGone = false;
+      if (room.status === 'done' && isReg() && !d.stocked) { var done0 = false; try { done0 = localStorage.getItem('fk-st-' + rid) === '1'; } catch (_) {} if (done0) d.stocked = true; else saveStock(true); }
+      if (prev && prev.status === 'ku' && room.status === 'ku' && prev.turn !== room.turn) { try { navigator.vibrate && navigator.vibrate(120); } catch (_) {} }
+      render();
+    }, function () { roomGone = true; render(); });
+  }
+  auth.onAuthStateChanged(function (u) {
+    authKnown = true; me = u || null;
+    if (me && isReg() && !d.haigo) { db.collection('members').doc(me.uid).get().then(function (s) { var hg = s.exists && s.data().haigo; if (hg && !d.haigo) { d.haigo = hg; render(); } }).catch(function () {}); }
+    if (me) watch();
+    render();
+  });
+})();
+</script>
+</body>
+</html>

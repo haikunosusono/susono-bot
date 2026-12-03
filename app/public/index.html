@@ -814,7 +814,7 @@ body[data-mine="light"] .cmi.own .cmtag{background:var(--tile2);color:inherit}
 <script src="vendor/firebase-auth-compat.js"></script>
 <script src="vendor/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
-<script src="shim.js?v=28p"></script>
+<script src="shim.js?v=29p"></script>
 <script>
 (function () {
   'use strict';
@@ -982,7 +982,7 @@ body[data-mine="light"] .cmi.own .cmtag{background:var(--tile2);color:inherit}
   function ds(n) { return new Date(n * 86400000).toISOString().slice(0, 10); }
   function dn(str) { var p = str.split('-'); return Math.floor(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 86400000); }
   /* 画面の日付の横に出る、版の名前。お渡しのたびに新しくします */
-  var APP_VER = 'v2026.12.01a';
+  var APP_VER = 'v2026.12.03a';
   /* 新しい版が公開されたら、上の「更新」ボタンを赤くして知らせる（10分ごと・画面にもどったときに確かめる） */
   var newVer = false, verChecked = false, verErr = '';
   function checkVer() {
@@ -3276,6 +3276,7 @@ body[data-mine="light"] .cmi.own .cmtag{background:var(--tile2);color:inherit}
     ['短冊のデザインは、どう選ぶ？', '自分の句の「画像にして投稿」から。色合いは「おだやか・ふんわり・しずか・はげしい・すっきり・かわいい」の雰囲気でさがせます。模様、枠、飾り（猫・春夏秋冬・花など）、書体（筆・明朝・手書き・丸・古い字など）、落款（文字・かたち・色・書体）も選べます。「🎲おまかせ」はランダム、「🍃句にあわせて」は季語の季節とAIの読みから、「📅きょうの短冊」は日がわりのおすすめ。「⭐いまのを基本にする」で、自分の基本を覚えておけます。季節の限定紙は、その時期だけ出ます。'],
       ['短冊の棚とは？', '「画像を保存」か「Xに投稿」した短冊が、マイページの「短冊の棚」に並びます（この端末の中だけに、60枚まで）。押すと大きく見られ、「このデザインを使う」で、同じ色・模様・書体をつぎの短冊に使えます。'],
       ['句碑は、どうしたらもらえる？', '句会で優勝すると、その句の句碑が除幕されます（「優勝記念」の銘板つき。同点のときは、それぞれに）。マイページのトロフィーの「🪨 句碑」から、いつでも出しなおせます。ストッ句からは作れません。'],
+      ['袋回しとは？ 登録なしの人も呼べる？', '句会の遊びです。みんなが題を出して袋に入れ、袋が時間ごとにとなりへ回ります。回ってきた題で、1〜10分のうちに一句。まわし終えたら、作者を伏せたまま、特選1句・並選を選びあいます。「合言葉で句会」のページの「袋回しの部屋をつくる」から。QRコードかURLで呼べて、登録なしの人も参加できます。登録している人の句は、結果のときにストッ句に入ります。登録なしの人の句は、部屋といっしょに消えます（結果から24時間後。結果の画面から登録すれば、残せます）。'],
       ['不具合や、ほしい機能があるときは？', 'お問い合わせから、お気軽にお知らせください。運営者に届きます。返事は、このページに表示されます。']
   ];
   /* 機種ごとの手順を、絵（大きなアイコン）の流れで見せる。文字は大きめに。 */
@@ -5521,16 +5522,17 @@ var C={ph:'#3a3530',sc:'#fffdf6',bar:'#e8e0cc',ink:'#2b2620',sub:'#6b6254',ac:'#
       return vGRoom(r);
     }
     var h = '<h2 class="sec">合言葉で句会・吟行句会<small>合言葉で集まる・招待制</small></h2>';
-    h += '<div class="howto"><b>メンバー限定の、袋回し式の句会です</b><span>合言葉か招待リンクで仲間が集まり、題を出し合って投句。全句をひらいて選と合評をし、作者をオープン。点はくりこして、まわし終えたら、通算トップが句会優勝です。題の出し方、ひとり1句か何句でもか、進行、回数、選の種類と点は、ルームごとに決められます。</span><span class="chips2"><i>合言葉で集まる</i><i>見学なし</i><i>幹事が進行</i><i>点はくりこし</i><i>こそこそ話つき</i></span></div>';
+    h += '<div class="howto"><b>メンバー限定の、題を出し合う句会です</b><span>合言葉か招待リンクで仲間が集まり、題を出し合って投句。全句をひらいて選と合評をし、作者をオープン。点はくりこして、まわし終えたら、通算トップが句会優勝です。題の出し方、ひとり1句か何句でもか、進行、回数、選の種類と点は、ルームごとに決められます。</span><span class="chips2"><i>合言葉で集まる</i><i>見学なし</i><i>幹事が進行</i><i>点はくりこし</i><i>こそこそ話つき</i></span></div>';
     h += '<div class="bigsel"><button class="bigbtn' + (gJoin === 'enter' ? ' on' : '') + '" data-act="g-mode" data-v="enter"><b>部屋に入る</b><small>合言葉をお持ちの方</small></button><button class="bigbtn' + (gJoin === 'make' ? ' on' : '') + '" data-act="g-mode" data-v="make"><b>部屋をつくる</b><small>あたらしく設える</small></button></div>';
     if (gJoin === 'enter') {
       h += '<div class="panel"><p class="note">🔑 仲間と同じ合言葉を入れると、同じ部屋に入れます。部屋の外の人には見えません。</p><div class="field"><label for="g-aik">合言葉</label><input type="text" id="g-aik" data-f="g-aik" maxlength="20" value="' + esc(gAik) + '" placeholder="例：きょうの雨宿り"></div><div class="actions"><button class="btn primary" data-act="g-aik-go">部屋に入る</button></div><p class="note">仲間うちだけで通じる言葉にしてください。リンクで誘われた方は、そのリンクからどうぞ。</p></div>';
     }
     if (gJoin === 'make') {
-      h += '<div class="panel"><div class="field"><label>句会の種類</label><div class="row">' + [['aikotoba','🍵 合言葉で句会'],['ginko','🚶 吟行句会']].map(function (o) { return '<button class="chip fit' + (gSet.kind === o[0] ? ' on' : '') + '" data-act="g-set" data-k="kind" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div><p class="note">合言葉で句会：集まって題を出し合う、袋回しの句会。吟行句会：出かけて作った句を、時間でしめて持ち寄る句会（1回戦・ひとり5句までから）。</p></div><div class="field"><label for="g-name">句会の名前（空欄なら「合言葉で句会部屋」または「吟行句会部屋」）</label><input type="text" id="g-name" data-f="g-name" maxlength="30" value="' + esc(gName) + '" placeholder="例：火曜の夜の句会"></div><div class="field"><label for="g-naik">合言葉（なくてもよい。決めると、仲間は合言葉だけで入れます）</label><input type="text" id="g-naik" data-f="g-naik" maxlength="20" value="' + esc(gAikNew) + '" placeholder="例：きょうの雨宿り"></div></div>' +
+      h += '<div class="panel"><div class="field"><label>句会の種類</label><div class="row">' + [['aikotoba','🍵 合言葉で句会'],['ginko','🚶 吟行句会']].map(function (o) { return '<button class="chip fit' + (gSet.kind === o[0] ? ' on' : '') + '" data-act="g-set" data-k="kind" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div><p class="note">合言葉で句会：集まって題を出し合う句会。吟行句会：出かけて作った句を、時間でしめて持ち寄る句会（1回戦・ひとり5句までから）。</p></div><div class="field"><label for="g-name">句会の名前（空欄なら「合言葉で句会部屋」または「吟行句会部屋」）</label><input type="text" id="g-name" data-f="g-name" maxlength="30" value="' + esc(gName) + '" placeholder="例：火曜の夜の句会"></div><div class="field"><label for="g-naik">合言葉（なくてもよい。決めると、仲間は合言葉だけで入れます）</label><input type="text" id="g-naik" data-f="g-naik" maxlength="20" value="' + esc(gAikNew) + '" placeholder="例：きょうの雨宿り"></div></div>' +
         gSettings(gSet, true) + '<div class="actions"><button class="btn primary" data-act="g-create">この設定でひらく</button></div>';
     }
     h += '<div class="actions"><button class="btn" data-act="tutn">まわしかた（チュートリアル）</button></div>';
+    h += '<div class="panel"><b>🎒 袋回し（べつのページ）</b><p class="note">題の入った袋が、時間ごとにとなりへ回ります。回ってきた題で、1〜10分のうちに一句。QRコードかURLで呼べて、<b>登録なしの人も</b>参加できます（登録している人の句は、ストッ句に入ります。部屋は、結果から24時間で消えます）。</p><div class="actions"><a class="btn primary" href="fukuro.html">袋回しの部屋をつくる</a></div></div>';
     h += '<p class="note">見え方：この一覧に出るのは、参加している句会だけです。合言葉か、ひらいた人のリンクから参加します。はじまったあとに来た人は、見学で入って、「見学をやめて、参加する」で加われます。終わった句会は、この一覧から消えて、「句会アーカイブ」に残ります。幹事は、ルームの中から句会を消せます。</p>' + maner('s');
     var list = gRooms.slice().sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); }).filter(function (x) { return !x.next && gCanSee(x); });
     if (!list.length) h += '<div class="empty"><p>参加している句会は、ありません。仲間に合言葉かリンクをもらうか、最初のひとつをひらいてみましょう。</p></div>';

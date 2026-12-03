@@ -1,0 +1,21 @@
+name: 袋回しの部屋の掃除
+on:
+  schedule:
+    - cron: '17 * * * *'   # 1時間に1回（結果から24時間たった部屋を消す）
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: '1 なら、見るだけ（消さない）'
+        default: '0'
+jobs:
+  clean:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - env:
+          SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          DRY: ${{ github.event.inputs.dry_run }}
+        run: node tools/fukuro-clean.js

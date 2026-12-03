@@ -144,6 +144,7 @@
   var uid = null, authKnown = false, guest = false;
   auth.onAuthStateChanged(function (u) {
     authKnown = true;
+    if (u && u.isAnonymous) u = null; /* 袋回しに「登録なし」で入った人は、本体では、ログインしていない人としてあつかう */
     uid = u ? u.uid : null; window.fbUserEmail = u ? (u.email || '') : '';
     if (u) {
       if (gate) { gate.remove(); gate = null; }

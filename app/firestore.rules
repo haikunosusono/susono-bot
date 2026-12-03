@@ -1,8 +1,22 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
+    function anyone() { return request.auth != null; }
+    // 登録している人（メール・X・Google）。「登録なし（匿名）」で入った人は、袋回しの部屋だけを使える
+    function signedIn() { return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
     function mine(uid) { return signedIn() && request.auth.uid == uid; }
+
+    // 袋回し：URLを知っている人が入る小さな部屋。登録なしの人も入れる。
+    // 作れるのは自分を幹事にしたときだけ。書けるのは部屋の人（入るときは members だけ）。消せるのは幹事（時間がたったものは、運営の掃除で消える）
+    match /fukuro/{rid} {
+      allow read: if anyone();
+      allow create: if anyone() && request.resource.data.host == request.auth.uid
+        && request.resource.data.members.keys().hasOnly([request.auth.uid]);
+      allow update: if anyone() && request.resource.data.host == resource.data.host
+        && (request.auth.uid in resource.data.members
+            || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members']));
+      allow delete: if anyone() && resource.data.host == request.auth.uid;
+    }
 
     // 句会：ログインした人なら、だれでも読める・出せる・点をつけられる。消すのは不可
     // 句（entries）は、消えないように守る：書きかえのあとも、まえにあった人の句がぜんぶ残っていること（自分の句の取り下げだけは可）
