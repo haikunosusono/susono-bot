@@ -81,6 +81,7 @@
     }
     h += '<p class="msg" id="fb-msg"></p>';
     if (mode !== 'reset') h += '<div class="row"><button class="lnk" data-skip="1">登録せずに、まずは見てみる（体験句会・チュートリアル）</button></div>';
+    if (mode !== 'reset') h += '<div class="row"><a class="lnk" href="fukuro.html" style="display:inline-block">🎒 登録せずに、仲間と「袋回し」をする</a></div>';
     h += '<p class="inv">登録はメールアドレスだけ・無料です。\n困ったときは、さそってくれた人に聞いてください。</p></div>';
     gate.innerHTML = h;
     var f = gate.querySelector('#fb-email'); if (f && !email) setTimeout(function () { try { f.focus(); } catch (e) {} }, 50);
