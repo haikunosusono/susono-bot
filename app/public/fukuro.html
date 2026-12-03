@@ -181,7 +181,9 @@ details summary { cursor: pointer; font-weight: 700; }
     var em = String(d.email || '').trim(), pw = String(d.pass || ''); if (!em || pw.length < 6) { toast('メールアドレスと、6文字以上のパスワードを入れてください'); return; }
     me.linkWithCredential(firebase.auth.EmailAuthProvider.credential(em, pw)).then(afterLink).catch(function (e) { toast(e && e.code === 'auth/email-already-in-use' ? 'このメールアドレスは、もう登録があります。俳句の裾野でログインしてください' : e && e.code === 'auth/invalid-email' ? 'メールアドレスの形を、確かめてください' : '登録できませんでした。もう一度どうぞ'); });
   }
-  function linkGoogle() { me.linkWithPopup(new firebase.auth.GoogleAuthProvider()).then(afterLink).catch(function (e) { toast(e && e.code === 'auth/credential-already-in-use' ? 'このGoogleアカウントは、もう登録があります。俳句の裾野でログインしてください' : '登録できませんでした。もう一度どうぞ'); }); }
+  function linkPop(prov, nm) { me.linkWithPopup(prov).then(afterLink).catch(function (e) { var c = e && e.code || ''; toast(c === 'auth/credential-already-in-use' || c === 'auth/email-already-in-use' ? 'この' + nm + 'アカウントは、もう登録があります。俳句の裾野でログインしてください' : c === 'auth/popup-blocked' ? '画面がひらけませんでした。もう一度押してください' : c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request' ? '登録を、とりやめました' : '登録できませんでした。もう一度どうぞ'); }); }
+  function linkGoogle() { linkPop(new firebase.auth.GoogleAuthProvider(), 'Google'); }
+  function linkX() { linkPop(new firebase.auth.TwitterAuthProvider(), 'X'); }
 
   /* ---- 画面 ---- */
   function head(sub) { return '<h1>🎒 袋回し<small>' + esc(sub || '俳句の裾野') + '</small></h1>'; }
@@ -189,7 +191,7 @@ details summary { cursor: pointer; font-weight: 700; }
     return '<details class="panel"><summary>袋回しとは</summary><p>句会の遊びです。みんなが題を出して袋に入れ、袋を回します。回ってきた袋の題で、決まった時間のうちに一句。時間が来たら、袋はとなりの人へ。まわし終えたら、だれの句か伏せたまま選びあいます。</p><p class="note">通話のしくみは、ありません。離れてあそぶときは、電話やビデオ通話とあわせてどうぞ。</p></details>';
   }
   function vKeep() {
-    return '<div class="panel warn"><b>句の残りかた</b><p>・俳句の裾野に<b>登録している人</b>：自分の句が、結果のときに「ストッ句」に入ります。<br>・<b>登録なしの人</b>：句は、部屋といっしょに消えます（結果が出てから24時間後）。残したいときは、結果の画面から登録できます。</p></div>';
+    return '<div class="panel warn"><b>句の残りかた</b><p>・俳句の裾野に<b>登録している人</b>：自分の句が、結果のときに「ストッ句」に入ります。<br>・<b>登録なしの人</b>：句は、部屋といっしょに消えます（結果が出てから24時間後）。残したいときは、結果の画面から、メール・Google・Xのどれかで登録できます。</p></div>';
   }
   function vGate() {
     var h = head(rid ? '部屋に入る' : '部屋をつくる') + vHow();
@@ -268,7 +270,7 @@ details summary { cursor: pointer; font-weight: 700; }
     if (mineN) {
       if (isReg()) h += '<div class="panel"><b>あなたの句（' + mineN + '句）</b><p>' + (d.stocked ? '✓ ストッ句に入れました。<a href="./">俳句の裾野</a>の「ストッ句」で見られます。' : 'ストッ句に入れています…') + '</p>' + (d.stocked ? '' : '<button class="btn small" data-act="stock">ストッ句に入れる</button>') + '</div>';
       else h += '<div class="panel warn"><b>あなたの句（' + mineN + '句）は、このままだと消えます</b><p>登録なしで参加した方の句は、部屋といっしょに消えます。<b>俳句の裾野に登録すると、ストッ句に残せます</b>（無料）。</p>' +
-        (d.showReg ? '<label for="em">メールアドレス</label><input type="email" id="em" data-f="email" value="' + esc(d.email) + '" autocomplete="email"><label for="pw">パスワード（6文字以上）</label><input type="password" id="pw" data-f="pass" value="' + esc(d.pass) + '" autocomplete="new-password"><button class="btn primary big" data-act="link-mail">登録して、句を残す</button><button class="btn big" data-act="link-g">Googleアカウントで登録して、句を残す</button><p class="note">登録すると、<a href="./" target="_blank" rel="noopener">俳句の裾野</a>の毎日の句会や、ストッ句が使えます。</p>' : '<button class="btn primary big" data-act="show-reg">登録して、句を残す</button>') + '</div>';
+        (d.showReg ? '<label for="em">メールアドレス</label><input type="email" id="em" data-f="email" value="' + esc(d.email) + '" autocomplete="email"><label for="pw">パスワード（6文字以上）</label><input type="password" id="pw" data-f="pass" value="' + esc(d.pass) + '" autocomplete="new-password"><button class="btn primary big" data-act="link-mail">登録して、句を残す</button><button class="btn big" data-act="link-g">Googleアカウントで登録して、句を残す</button><button class="btn big" data-act="link-x">Xアカウントで登録して、句を残す</button><p class="note">登録すると、<a href="./" target="_blank" rel="noopener">俳句の裾野</a>の毎日の句会や、ストッ句が使えます。</p>' : '<button class="btn primary big" data-act="show-reg">登録して、句を残す</button>') + '</div>';
     }
     h += '<div class="panel"><p class="note">🗑 この部屋は、<b>' + jstWhen(room.delAt || ((room.doneAt || Date.now()) + KEEP_MS)) + 'ごろ</b>に消えます（結果から24時間）。幹事が終わらせると、すぐ消えます。</p></div>';
     return h + vEnd() + '<p class="note" style="text-align:center"><a href="fukuro.html">あたらしい部屋をつくる</a>　・　<a href="./">俳句の裾野へ</a></p>';
@@ -325,6 +327,7 @@ details summary { cursor: pointer; font-weight: 700; }
     else if (a === 'show-reg') { d.showReg = true; render(); }
     else if (a === 'link-mail') linkMail();
     else if (a === 'link-g') linkGoogle();
+    else if (a === 'link-x') linkX();
     else if (a === 'end') { if (isHost() && window.confirm('この部屋を終わって、消しますか？ もとに戻せません。')) ref().delete().catch(fail); }
   });
 
