@@ -71,9 +71,10 @@ details summary { cursor: pointer; font-weight: 700; }
   firebase.initializeApp(window.FIREBASE_CONFIG);
   var auth = firebase.auth(), db = firebase.firestore(), FV = firebase.firestore.FieldValue;
   try { auth.languageCode = 'ja'; } catch (_) {}
+  var FK_VER = 'v2026.12.06a'; /* 画面のいちばん下に出す（どの版を見ているか、確かめられるように） */
   var DAY = 24 * 3600 * 1000, KEEP_MS = DAY; /* 結果から消すまで */
   var rid = (new URLSearchParams(location.search)).get('r') || '';
-  var me = null, authKnown = false, room = null, roomGone = false, unsub = null, busy = false, anonOff = false, autoJoin = false;
+  var me = null, authKnown = false, room = null, roomGone = false, unsub = null, busy = false, anonOff = false, autoJoin = false, joining = false, watchTries = 0;
   var d = { haigo: '', name: '', kuMin: 3, turns: 3, daiN: 1, namiN: 3, selMin: 10, dais: ['', '', ''], ku: '', kuFor: -1, email: '', pass: '', showReg: false, stocked: false };
   try { d.haigo = localStorage.getItem('fk-haigo') || ''; } catch (_) {}
 
@@ -124,8 +125,16 @@ details summary { cursor: pointer; font-weight: 700; }
     var hg = String(d.haigo || '').trim(); if (!hg) { toast('俳号（呼び名）を入れてください'); return; }
     if (Object.keys(room.members || {}).length >= 30) { toast('この部屋は、いっぱいです（30人まで）'); return; }
     try { localStorage.setItem('fk-haigo', hg); } catch (_) {}
-    var p = {}; p['members.' + me.uid] = { haigo: hg.slice(0, 20), at: Date.now(), reg: isReg(), late: room.status !== 'open' };
-    ref().update(p).catch(fail);
+    /* ログインした直後は、書きこみがはじかれることがあるので、合図（トークン）を待ってから書き、だめなら少しおいて、4回までやり直す */
+    joining = true; render();
+    var tries = 0;
+    (function go() {
+      tries++;
+      var p = {}; p['members.' + me.uid] = { haigo: hg.slice(0, 20), at: Date.now(), reg: isReg(), late: !!(room && room.status !== 'open') };
+      Promise.resolve().then(function () { return me.getIdToken(); }).then(function () { return ref().update(p); })
+        .then(function () { joining = false; render(); })
+        .catch(function (e) { if (tries < 4) setTimeout(go, 700 * tries); else { joining = false; fail(e); } });
+    })();
   }
   function saveDais() {
     var n = room.st.daiN, list = d.dais.slice(0, n).map(function (x) { return String(x || '').trim().slice(0, 12); });
@@ -284,6 +293,7 @@ details summary { cursor: pointer; font-weight: 700; }
     if (!room) return head('部屋') + '<p class="note">部屋をひらいています…</p>';
     if (room.status === 'done') return vDone();
     if (room.status === 'sel') return vSel();
+    if (!amIn() && joining) return head(room.name) + '<div class="panel"><p>部屋に入っています…</p></div>';
     if (!amIn()) {
       return head(room.name) + vHow() + '<div class="panel"><p>' + (room.status === 'open' ? 'この部屋に入ります。' : 'いま、袋が回っています。途中からの方は、選句から参加できます。') + '</p><label for="hg">俳号（呼び名）</label><input type="text" id="hg" data-f="haigo" maxlength="20" value="' + esc(d.haigo) + '"><button class="btn primary big" data-act="join">部屋に入る</button></div>' + vKeep();
     }
@@ -294,7 +304,7 @@ details summary { cursor: pointer; font-weight: 700; }
     var ae = document.activeElement, id = ae && ae.id, ss = null, se = null; try { if (id && 'selectionStart' in ae) { ss = ae.selectionStart; se = ae.selectionEnd; } } catch (_) {}
     var sx = null; var tz = app.querySelector('.tzs'); if (tz && lastSt === (room && room.status)) sx = tz.scrollLeft;
     lastSt = room && room.status;
-    app.innerHTML = view();
+    app.innerHTML = view() + '<p class="note" style="text-align:center;margin-top:28px">袋回し ' + FK_VER + '</p>';
     if (id) { var el = document.getElementById(id); if (el) { try { el.focus({ preventScroll: true }); if (ss != null) el.setSelectionRange(ss, se); } catch (_) {} } }
     var tz2 = app.querySelector('.tzs'); if (tz2) tz2.scrollLeft = sx != null ? sx : tz2.scrollWidth; /* はじめは、右はし（1句目）から */
   }
@@ -306,6 +316,7 @@ details summary { cursor: pointer; font-weight: 700; }
   });
   app.addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-act]'); if (!b) return; var a = b.dataset.act;
+    var hgEl = document.getElementById('hg'); if (hgEl && hgEl.value) d.haigo = hgEl.value; /* 入力の合図が来ない環境でも、入れた俳号を読む */
     if (a === 'anon') {
       if (!String(d.haigo || '').trim()) { toast('俳号（呼び名）を入れてください'); return; }
       try { localStorage.setItem('fk-haigo', String(d.haigo).trim()); } catch (_) {}
@@ -355,7 +366,7 @@ details summary { cursor: pointer; font-weight: 700; }
       if (room.status === 'done' && isReg() && !d.stocked) { var done0 = false; try { done0 = localStorage.getItem('fk-st-' + rid) === '1'; } catch (_) {} if (done0) d.stocked = true; else saveStock(true); }
       if (prev && prev.status === 'ku' && room.status === 'ku' && prev.turn !== room.turn) { try { navigator.vibrate && navigator.vibrate(120); } catch (_) {} }
       render();
-    }, function () { roomGone = true; render(); });
+    }, function () { unsub = null; if (watchTries < 3) { watchTries++; setTimeout(watch, 800 * watchTries); } else { roomGone = true; render(); } });
   }
   auth.onAuthStateChanged(function (u) {
     authKnown = true; me = u || null;
