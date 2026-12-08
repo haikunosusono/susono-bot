@@ -112,7 +112,20 @@ textarea{min-height:180px;line-height:1.6}
     <div><label class="f" for="mkY" style="margin-top:0" data-nm="Y">予選</label><input type="text" id="mkY" maxlength="2"></div>
   </div>
 
-  <div class="note"><b>句の扱いについて</b>この画面は句をどこにも送りません。貼った句と選んだ結果は、いま使っている端末のブラウザの中だけに残ります。ほかの人の句をAIに見せるときは、先にそのAIの設定で「学習に使わせない」ようにしてからにしてください。</div>
+  <h2 style="margin-top:28px">端末をかえても、続きから</h2>
+  <p class="lead">やりかたは2つあります。句会のきまりで「句を外に置けない」ときは、下の「引きつぎの文」を使ってください。</p>
+  <div class="opts" style="margin-top:0">
+    <label><input type="checkbox" id="syncOn"> ログイン中は、俳句の裾野のアカウントに保存して、ほかの端末でも続きから使う</label>
+  </div>
+  <div class="msg" id="syncmsg"></div>
+  <div id="syncask" class="check ng hide" style="flex-wrap:wrap"></div>
+  <label class="f" for="xfer">引きつぎの文（裾野のサーバーには置きません）</label>
+  <div class="row" style="margin-top:0"><button class="btn sub" id="xcopy" type="button">引きつぎの文をコピー</button></div>
+  <textarea id="xfer" style="min-height:64px;margin-top:8px" placeholder="ほかの端末でコピーした「引きつぎの文」を、ここに貼る"></textarea>
+  <div class="row"><button class="btn sub" id="xload" type="button">この文で、続きから</button></div>
+  <div class="msg" id="xmsg"></div>
+
+  <div class="note"><b>句の扱いについて</b>ふだんは、貼った句と選んだ結果は、いま使っている端末のブラウザの中だけに残り、どこにも送りません。上の「アカウントに保存」をONにしたときだけ、句・印・ひとこと・設定を、あなたの俳句の裾野のアカウントの中（Firebase・東京のサーバー）に保存します。読めるのは、ログインしたあなただけで、AIには送りません。ほかの人の句をどこまで外に置いてよいかは、その句会のきまりによります。きまりがわからないときは、OFFのまま「引きつぎの文」を使うか、主宰の方に確かめてください。ほかの人の句をAIに見せるときは、先にそのAIの設定で「学習に使わせない」ようにしてからにしてください。</div>
 </section>
 
 <style>
@@ -191,7 +204,9 @@ const SAMPLE=['夜勤明け自販機の灯と冬の月','湯気立てて味噌�
 let S={ku:[],limT:1,limN:4,limY:10,mkT:'◎',mkN:'○',mkY:'△',oY:false,oM:true,oC:true,oNg:true,oSp:true,sohyo:'',ngurl:'',nmT:'特選',nmN:'並選',nmY:'予選',dl:'',view:'in',sample:false};
 function N(k){return String(S['nm'+k]||'').trim()||{T:'特選',N:'並選',Y:'予選'}[k]}
 const $=id=>document.getElementById(id);
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+let sync={on:false,ref:null,ready:false,timer:null,unsub:null};
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}} /* 画面の切りかえだけのときは、時刻を進めない */
+function save(){S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}syncPush()}
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&Array.isArray(d.ku))S=Object.assign(S,d)}catch(e){}}
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function toHalf(s){return s.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248))}
@@ -280,7 +295,7 @@ function renderOut(){
   output();
 }
 function show(v){
-  S.view=v;save();
+  S.view=v;saveLocal();
   document.querySelectorAll('#steps button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.v===v)));
   $('v-in').classList.toggle('hide',v!=='in');
   $('v-list').classList.toggle('hide',!VIEWS[v]);
@@ -343,6 +358,74 @@ $('copy').addEventListener('click',()=>{
 load();
 if(!S.ku.length){setSample();S.view='all'}
 fillForm();dlTick();show(S.view||'in');
+
+/* ---- 端末をかえても、続きから ---- */
+function adopt(d){const v=S.view;S=Object.assign({ku:[],limT:1,limN:4,limY:10,mkT:'◎',mkN:'○',mkY:'△',oY:false,oM:true,oC:true,oNg:true,oSp:true,sohyo:'',ngurl:'',nmT:'特選',nmN:'並選',nmY:'予選',dl:'',sample:false},d);S.view=v;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}fillForm();dlTick();show(S.view||'in')}
+function when(t){const d=new Date(t);return (d.getMonth()+1)+'月'+d.getDate()+'日 '+d.getHours()+'時'+('0'+d.getMinutes()).slice(-2)+'分'}
+/* 引きつぎの文 */
+function b64e(t){return btoa(unescape(encodeURIComponent(t)))}function b64d(t){return decodeURIComponent(escape(atob(t)))}
+$('xcopy').addEventListener('click',()=>{
+  if(!S.ku.length||S.sample){$('xmsg').textContent='まだ句が入っていません。';return}
+  const t='SENKU1:'+b64e(JSON.stringify(S));
+  const done=()=>{$('xmsg').textContent='コピーしました。自分あてのメモやメッセージに貼って、ほかの端末のこの画面で「引きつぎの文」に貼ってください。'};
+  const manual=()=>{$('xfer').value=t;$('xfer').focus();$('xfer').select();$('xmsg').textContent='自動でコピーできませんでした。下の欄の文を、ぜんぶ選んでコピーしてください。'};
+  try{navigator.clipboard.writeText(t).then(done,manual)}catch(e){manual()}
+});
+$('xload').addEventListener('click',()=>{
+  const m=String($('xfer').value||'').replace(/\s+/g,'').match(/SENKU1:([A-Za-z0-9+\/=]+)/);
+  if(!m){$('xmsg').textContent='引きつぎの文が見つかりません。「SENKU1:」からはじまる文を、ぜんぶ貼ってください。';return}
+  try{const d=JSON.parse(b64d(m[1]));if(!d||!Array.isArray(d.ku))throw 0;adopt(d);save();$('xfer').value='';$('xmsg').textContent=d.ku.length+' 句を、続きから読みこみました。'}
+  catch(e){$('xmsg').textContent='読みこめませんでした。文がとちゅうで切れていないか、確かめてください。'}
+});
+/* アカウントに保存（ONにした端末だけ。ログインしている人だけ） */
+const SKEY='senku-board-sync',DEV=(()=>{try{let d=localStorage.getItem('senku-board-dev');if(!d){d=Math.random().toString(36).slice(2,10);localStorage.setItem('senku-board-dev',d)}return d}catch(e){return 'x'}})();
+try{sync.on=localStorage.getItem(SKEY)==='1'}catch(e){}
+$('syncOn').checked=sync.on;
+function smsg(t){$('syncmsg').textContent=t}
+function loadJs(src){return new Promise((ok,ng)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=ng;document.head.appendChild(e)})}
+function syncPush(){
+  if(!sync.on||!sync.ready||!sync.ref||S.sample)return;
+  clearTimeout(sync.timer);
+  sync.timer=setTimeout(()=>{const o=JSON.parse(JSON.stringify(S));o.sb=1;o.dev=DEV;sync.ref.set(o).then(()=>smsg('アカウントに保存しました（'+when(Date.now())+'）'),()=>smsg('アカウントに保存できませんでした。電波を確かめてください。端末の中には残っています。'))},1500);
+}
+function syncAsk(remote){
+  const box=$('syncask');box.textContent='';box.classList.remove('hide');
+  box.append(el('span','st','確認'),el('span','','アカウントに、ほかの端末の続きがあります（'+when(remote.ts||0)+'・'+remote.ku.length+' 句）。この端末には '+S.ku.length+' 句が入っています。どちらを使いますか。'));
+  const r=el('div','row');r.style.cssText='width:100%;margin-top:6px';
+  const a=el('button','btn','アカウントの続きを使う'),b=el('button','btn sub','この端末のを使う（アカウントを書きかえる）');a.type=b.type='button';
+  a.addEventListener('click',()=>{box.classList.add('hide');adopt(remote);sync.ready=true;smsg('アカウントの続きを読みこみました。')});
+  b.addEventListener('click',()=>{box.classList.add('hide');sync.ready=true;save()});
+  r.append(a,b);box.append(r);
+}
+function syncStart(){
+  if(sync.ref||!sync.on)return;
+  smsg('アカウントに、つないでいます…');
+  (window.firebase?Promise.resolve():loadJs('vendor/firebase-app-compat.js').then(()=>loadJs('vendor/firebase-auth-compat.js')).then(()=>loadJs('vendor/firebase-firestore-compat.js')).then(()=>loadJs('firebase-config.js')))
+  .then(()=>{
+    if(!firebase.apps.length)firebase.initializeApp(window.FIREBASE_CONFIG);
+    firebase.auth().onAuthStateChanged(u=>{
+      if(sync.unsub){sync.unsub();sync.unsub=null}sync.ref=null;sync.ready=false;
+      if(!sync.on)return;
+      if(!u||u.isAnonymous){smsg('ログインしていません。俳句の裾野にログインしてから、この画面をひらきなおしてください。いまは、端末の中だけに残します。');return}
+      sync.ref=firebase.firestore().collection('data/users/'+u.uid).doc('senkuboard');
+      let first=true;
+      sync.unsub=sync.ref.onSnapshot(sn=>{
+        const r=sn.exists?sn.data():null;
+        if(first){first=false;
+          const localHas=S.ku.length&&!S.sample,remoteHas=r&&Array.isArray(r.ku)&&r.ku.length;
+          if(remoteHas&&localHas&&r.dev!==DEV&&JSON.stringify(r.ku)!==JSON.stringify(S.ku)){syncAsk(r);return}
+          if(remoteHas&&(!localHas||(r.ts||0)>(S.ts||0))){adopt(r);sync.ready=true;smsg('アカウントの続きを読みこみました（'+when(r.ts||0)+'）。');return}
+          sync.ready=true;if(localHas)syncPush();else smsg('アカウントにつながりました。句を入れると、保存します。');return}
+        if(sync.ready&&r&&r.dev!==DEV&&(r.ts||0)>(S.ts||0)&&Array.isArray(r.ku)){adopt(r);smsg('ほかの端末の続きを読みこみました（'+when(r.ts||0)+'）。')}
+      },()=>smsg('アカウントを読めませんでした。ログインしなおしてから、ひらきなおしてください。'));
+    });
+  }).catch(()=>smsg('つなげませんでした。電波を確かめて、ひらきなおしてください。'));
+}
+$('syncOn').addEventListener('change',()=>{
+  sync.on=$('syncOn').checked;try{localStorage.setItem(SKEY,sync.on?'1':'0')}catch(e){}
+  if(sync.on)syncStart();else{if(sync.unsub){sync.unsub();sync.unsub=null}sync.ref=null;sync.ready=false;$('syncask').classList.add('hide');smsg('アカウントへの保存を、やめました。これからは端末の中だけに残します（アカウントに保存ずみの分は、そのまま残っています）。')}
+});
+if(sync.on)syncStart();
 })();
 </script>
 </body>
