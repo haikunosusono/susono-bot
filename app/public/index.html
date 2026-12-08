@@ -983,7 +983,7 @@ body[data-mine="light"] .cmi.own .cmtag{background:var(--tile2);color:inherit}
   function ds(n) { return new Date(n * 86400000).toISOString().slice(0, 10); }
   function dn(str) { var p = str.split('-'); return Math.floor(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 86400000); }
   /* 画面の日付の横に出る、版の名前。お渡しのたびに新しくします */
-  var APP_VER = 'v2026.12.06a';
+  var APP_VER = 'v2026.12.08a';
   /* 新しい版が公開されたら、上の「更新」ボタンを赤くして知らせる（10分ごと・画面にもどったときに確かめる） */
   var newVer = false, verChecked = false, verErr = '';
   function checkVer() {
@@ -3032,7 +3032,7 @@ body[data-mine="light"] .cmi.own .cmtag{background:var(--tile2);color:inherit}
     var max = rows.reduce(function (m, r) { return Math.max(m, T[r.id].pts); }, 0);
     var entrant = !!(s.entries && s.entries[myId]);
     var live = s.status === 'reveal', opened = !!s.opened || s.status === 'done';
-    var cms = Object.keys(s.comments || {}).map(function (k) { var o = s.comments[k] || {}; return { k: k, eid: o.eid, uid: o.uid, text: o.text, tone: o.tone, part: o.part, at: o.at, like: o.like, rx: o.rx, ed: o.ed, jiku: o.jiku, anon: o.anon, re: o.re || '' }; }).sort(function (x, y) { return (y.at || 0) - (x.at || 0); });
+    var cms = Object.keys(s.comments || {}).map(function (k) { var o = s.comments[k] || {}; return { k: k, eid: o.eid, uid: o.uid, text: o.text, tone: o.tone, part: o.part, at: o.at, like: o.like, rx: o.rx, ed: o.ed, jiku: o.jiku, anon: o.anon, re: o.re || '', ai: o.ai, tp: o.tp }; }).sort(function (x, y) { return (y.at || 0) - (x.at || 0); });
     var idx = Math.min(cmtIdx(s), rows.length), h;
     function cmLine(c, canC, isRe) {
       var isBot = !!(PERSONAS_[c.uid] || (s.entries && s.entries[c.uid] && s.entries[c.uid].bot)), own = c.uid === myId;
