@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>句会の選句ボード｜俳句の裾野</title>
+<meta name="description" content="句会の選句をスマホで進めるための道具。投句一覧を貼って全句を見て、自句をはずし、予選・並選・特選の順にしぼり、数を確かめてから、夏雲システムに入れる文面をコピーします。句はどこにも送りません。登録なしで使えます。">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@500&display=swap" rel="stylesheet">
+<style>
+/* 設計: デジタル庁カラー。キーは Blue。印の色は 予選=Cyan / 並選=Green / 特選=Orange、注意=Red。上に段階タブ、下に句の一覧（1列） */
+:root{--bg:#FFFFFF;--surface:#F2F2F2;--ink:#1A1A1A;--sub:#595959;--line:#B3B3B3;--key:#0017C1;--keyweak:#E8F1FE;--yosen:#006F83;--nami:#197A4B;--toku:#C74700;--err:#CE0000;--on:#FFFFFF;
+--ui:"Noto Sans JP",system-ui,-apple-system,"Hiragino Sans",sans-serif;--ku:"Noto Serif JP","Hiragino Mincho ProN","Yu Mincho",serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#1A1A1A;--surface:#2B2B2B;--ink:#F2F2F2;--sub:#B3B3B3;--line:#666666;--key:#9DB7F9;--keyweak:#00118F;--yosen:#79E2F2;--nami:#71C598;--toku:#FFA66D;--err:#FF7171;--on:#1A1A1A}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#1A1A1A;--surface:#2B2B2B;--ink:#F2F2F2;--sub:#B3B3B3;--line:#666666;--key:#9DB7F9;--keyweak:#00118F;--yosen:#79E2F2;--nami:#71C598;--toku:#FFA66D;--err:#FF7171;--on:#1A1A1A}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:16px;line-height:1.7}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--key);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px 64px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.top .in{max-width:720px;margin:0 auto;padding:10px 16px 8px}
+h1{font-size:18px;margin:0 0 8px;font-weight:700}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.steps button{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 2px;font-size:13px;font-weight:500;line-height:1.3;cursor:pointer;min-height:44px}
+.steps button[aria-selected="true"]{background:var(--key);border-color:var(--key);color:var(--on);font-weight:700}
+.steps small{display:block;font-size:11px;font-weight:400;opacity:.85}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:13px;font-variant-numeric:tabular-nums}
+.chip{border-radius:999px;padding:1px 10px;background:var(--surface);white-space:nowrap}
+.chip b{font-weight:700}
+.chip.y{color:var(--yosen)}.chip.n{color:var(--nami)}.chip.t{color:var(--toku)}
+.chip.over{background:var(--err);color:var(--on)}
+</style>
+<header class="top"><div class="in">
+  <h1>句会の選句ボード <a href="./" style="font-size:12px;font-weight:400;color:var(--key);margin-left:8px">俳句の裾野へ</a></h1>
+  <div class="steps" role="tablist" id="steps">
+    <button role="tab" data-v="in">入れる<small>投句一覧</small></button>
+    <button role="tab" data-v="all">全句<small>予選</small></button>
+    <button role="tab" data-v="nami">並選<small>しぼる</small></button>
+    <button role="tab" data-v="toku">特選<small>決める</small></button>
+    <button role="tab" data-v="out">夏雲へ<small>確認</small></button>
+  </div>
+  <div class="chips" id="chips" aria-live="polite"></div>
+</div></header>
+
+<main class="wrap">
+
+<style>
+section{padding-top:20px}
+h2{font-size:17px;margin:0 0 4px}
+.lead{color:var(--sub);font-size:14px;margin:0 0 12px}
+label.f{display:block;font-size:14px;font-weight:500;margin:14px 0 4px}
+textarea,input[type=text],input[type=number]{width:100%;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:10px}
+textarea{min-height:180px;line-height:1.6}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.btn{border:1px solid var(--key);background:var(--key);color:var(--on);border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer;min-height:44px}
+.btn.sub{background:var(--bg);color:var(--key)}
+.btn.warn{border-color:var(--err);background:var(--bg);color:var(--err)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.grid3 input{text-align:center}
+.note{border-left:4px solid var(--key);background:var(--keyweak);padding:10px 12px;border-radius:0 8px 8px 0;font-size:14px;margin-top:20px}
+.note b{display:block}
+.msg{font-size:14px;color:var(--sub);margin-top:8px;min-height:1.7em}
+</style>
+<section id="v-in">
+  <h2>投句一覧を入れる</h2>
+  <p class="lead">夏雲システムの投句一覧をコピーして、そのまま貼ってください。1行に1句、頭の番号もそのままで大丈夫です。</p>
+  <label class="f" for="src">投句一覧</label>
+  <textarea id="src" placeholder="1. 一句目&#10;2. 二句目&#10;3. 三句目"></textarea>
+  <div class="row">
+    <button class="btn" id="load">この一覧で始める</button>
+    <button class="btn warn" id="clear">全部消す</button>
+  </div>
+  <div class="msg" id="inmsg"></div>
+
+  <label class="f">選ぶ数（句会のきまりに合わせる）</label>
+  <div class="grid3">
+    <div><label class="f" for="limT" style="margin-top:0">特選</label><input type="number" id="limT" min="0" inputmode="numeric"></div>
+    <div><label class="f" for="limN" style="margin-top:0">並選</label><input type="number" id="limN" min="0" inputmode="numeric"></div>
+    <div><label class="f" for="limY" style="margin-top:0">予選のめやす</label><input type="number" id="limY" min="0" inputmode="numeric"></div>
+  </div>
+  <label class="f">印（夏雲で使う印に合わせる）</label>
+  <div class="grid3">
+    <div><label class="f" for="mkT" style="margin-top:0">特選</label><input type="text" id="mkT" maxlength="2"></div>
+    <div><label class="f" for="mkN" style="margin-top:0">並選</label><input type="text" id="mkN" maxlength="2"></div>
+    <div><label class="f" for="mkY" style="margin-top:0">予選</label><input type="text" id="mkY" maxlength="2"></div>
+  </div>
+
+  <div class="note"><b>句の扱いについて</b>この画面は句をどこにも送りません。貼った句と選んだ結果は、いま使っている端末のブラウザの中だけに残ります。ほかの人の句をAIに見せるときは、先にそのAIの設定で「学習に使わせない」ようにしてからにしてください。</div>
+</section>
+
+<style>
+.tools{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.tools input{flex:1;min-width:0}
+.tools label{font-size:14px;white-space:nowrap;display:flex;gap:4px;align-items:center}
+.list{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.ku{display:flex;align-items:stretch;border-bottom:1px solid var(--line);border-left:6px solid transparent}
+.ku .main{flex:1;min-width:0;display:flex;gap:10px;align-items:center;text-align:left;background:none;border:0;padding:12px 8px;cursor:pointer;min-height:52px}
+.ku .no{font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums;min-width:2.4em;text-align:right}
+.ku .tx{flex:1;min-width:0;font-family:var(--ku);font-size:18px;line-height:1.5;overflow-wrap:anywhere}
+.ku .mk{font-size:20px;font-weight:700;min-width:1.2em;text-align:center}
+.ku .own{border:0;border-left:1px solid var(--line);background:none;font-size:12px;color:var(--sub);padding:0 10px;cursor:pointer;min-width:52px}
+.ku.m1{border-left-color:var(--yosen)}.ku.m1 .mk{color:var(--yosen)}
+.ku.m2{border-left-color:var(--nami)}.ku.m2 .mk{color:var(--nami)}
+.ku.m3{border-left-color:var(--toku);background:var(--surface)}.ku.m3 .mk{color:var(--toku)}
+.ku.isown{background:var(--surface)}
+.ku.isown .tx{color:var(--sub);text-decoration:line-through}
+.ku.isown .own{color:var(--err);font-weight:700}
+.ku.lock .main{cursor:default}
+.empty{padding:24px 0;color:var(--sub);font-size:14px}
+</style>
+<section id="v-list" class="hide">
+  <h2 id="lt"></h2>
+  <p class="lead" id="ll"></p>
+  <div class="tools">
+    <input type="text" id="q" placeholder="ことばで探す" aria-label="ことばで探す">
+    <label id="onlyw"><input type="checkbox" id="only"> 選んだ句だけ</label>
+  </div>
+  <div class="list" id="list"></div>
+</section>
+
+<style>
+.check{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px;font-size:15px;display:flex;gap:10px;align-items:center}
+.check .st{font-weight:700;white-space:nowrap}
+.check.ok .st{color:var(--nami)}.check.ng{border-color:var(--err)}.check.ng .st{color:var(--err)}
+.pick{border-bottom:1px solid var(--line);padding:12px 0}
+.pick .h{display:flex;gap:8px;align-items:baseline}
+.pick .mk{font-weight:700;font-size:18px}
+.pick .tx{font-family:var(--ku);font-size:18px;overflow-wrap:anywhere}
+.pick textarea{min-height:64px;margin-top:6px}
+.opts{display:flex;flex-direction:column;gap:4px;font-size:14px;margin:16px 0 8px}
+#outtx{min-height:220px;font-size:14px}
+</style>
+<section id="v-out" class="hide">
+  <h2>夏雲へ入れる前の確認</h2>
+  <p class="lead">数と印を確かめてから、下の文面をコピーして夏雲システムに貼ります。送信はご自分の手で行ってください。</p>
+  <div id="checks"></div>
+  <h2 style="margin-top:20px">選んだ句とひとこと</h2>
+  <p class="lead">選評を書く句会なら、ここに書くと文面に入ります。空のままでもかまいません。</p>
+  <div id="picks"></div>
+  <div class="opts">
+    <label><input type="checkbox" id="oY"> 予選の句も文面に入れる</label>
+    <label><input type="checkbox" id="oM"> ひとことの頭に印をつける</label>
+    <label><input type="checkbox" id="oC"> ひとことのない句は句の行だけにする</label>
+  </div>
+  <label class="f" for="outtx">夏雲に貼る文面</label>
+  <textarea id="outtx" readonly></textarea>
+  <div class="row"><button class="btn" id="copy">文面をコピーする</button></div>
+  <div class="msg" id="outmsg"></div>
+</section>
+<p style="margin-top:32px;font-size:13px;color:var(--sub);text-align:center">登録なしで使えます。<a href="./" style="color:var(--key)">俳句の裾野</a>の道具のひとつです。</p>
+</main>
+
+<script>
+(function(){
+const KEY='senku-board-v1';
+const SAMPLE=['夜勤明け自販機の灯と冬の月','湯気立てて味噌汁をつぐ母の背な','霜柱踏んで小さな音を買う','マフラーを巻き直しては待つ電車','大根の白さを洗う水の音','冬晴や洗濯ばさみ一つ落ち','鯛焼の尻尾を先に食べる癖','落葉掃く箒の先に猫の影','手袋の片方だけがベンチかな','蜜柑むく親指だけが覚えてる','咳ひとつ図書館の椅子きしみけり','初雪や傘を忘れて来た理由'];
+let S={ku:[],limT:1,limN:4,limY:10,mkT:'◎',mkN:'○',mkY:'△',oY:false,oM:true,oC:true,view:'in',sample:false};
+const $=id=>document.getElementById(id);
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&Array.isArray(d.ku))S=Object.assign(S,d)}catch(e){}}
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function toHalf(s){return s.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248))}
+function parse(text){
+  const out=[];let prev=0;
+  text.split(/\r?\n/).forEach(line=>{
+    const raw=line.trim();if(!raw)return;
+    const m=raw.match(/^([0-9０-９]+)\s*[.．、,:：)）]?\s*(.+)$/);
+    let no,tx,numbered=false;
+    if(m){no=parseInt(toHalf(m[1]),10);tx=m[2].trim();numbered=true}else{no=prev+1;tx=raw}
+    prev=no;out.push({no:no,tx:tx,raw:numbered?raw:no+'. '+tx,own:false,m:0,c:''});
+  });
+  return out;
+}
+function setSample(){S.ku=SAMPLE.map((t,i)=>({no:i+1,tx:t,raw:(i+1)+'. '+t,own:false,m:0,c:''}));S.sample=true}
+function mark(k){return k.m===3?S.mkT:k.m===2?S.mkN:k.m===1?S.mkY:''}
+function cnt(){const c={all:S.ku.length,own:0,y:0,n:0,t:0};S.ku.forEach(k=>{if(k.own)c.own++;if(k.m>=1)c.y++;if(k.m===2)c.n++;if(k.m===3)c.t++});return c}
+
+function chips(){
+  const c=cnt(),box=$('chips');box.textContent='';
+  const add=(cls,label,v,lim)=>{const s=el('span','chip '+cls);s.append(label+' ');s.append(el('b','',String(v)));if(lim!=null)s.append(' / '+lim);if(lim!=null&&v>lim)s.classList.add('over');box.append(s)};
+  add('','全',c.all);add('','自句',c.own);add('y','予選',c.y);add('n','並選',c.n,S.limN);add('t','特選',c.t,S.limT);
+  if(S.sample)box.append(el('span','chip','見本の句を表示中'));
+}
+const VIEWS={
+  all:{t:'全句を見て、予選を選ぶ',l:'句をタップすると予選の印がつきます。もう一度で外れます。自分の句は右の「自句」を押して外してください。',min:0,from:0,to:1},
+  nami:{t:'予選から並選を選ぶ',l:'予選に残した句だけを並べています。タップで並選に上げます。',min:1,from:1,to:2},
+  toku:{t:'並選から特選を選ぶ',l:'並選の句だけを並べています。タップで特選に上げます。',min:2,from:2,to:3}
+};
+function renderList(){
+  const v=VIEWS[S.view];$('lt').textContent=v.t;$('ll').textContent=v.l;
+  $('onlyw').classList.toggle('hide',S.view!=='all');
+  const q=$('q').value.trim(),only=$('only').checked&&S.view==='all';
+  const box=$('list');box.textContent='';let n=0;
+  S.ku.forEach(k=>{
+    if(k.m<v.min)return;if(S.view!=='all'&&k.own)return;
+    if(only&&k.m<1)return;if(q&&k.tx.indexOf(q)<0)return;
+    n++;
+    const locked=k.own||(k.m!==v.from&&k.m!==v.to);
+    const r=el('div','ku m'+k.m+(k.own?' isown':'')+(locked?' lock':''));
+    const b=el('button','main');b.type='button';
+    b.append(el('span','no',String(k.no)),el('span','tx',k.tx),el('span','mk',mark(k)));
+    b.setAttribute('aria-pressed',String(k.m>=v.to));
+    b.addEventListener('click',()=>{if(locked)return;k.m=(k.m===v.from)?v.to:v.from;save();chips();renderList()});
+    r.append(b);
+    if(S.view==='all'){const o=el('button','own',k.own?'自句':'自句にする');o.type='button';o.setAttribute('aria-pressed',String(k.own));
+      o.addEventListener('click',()=>{k.own=!k.own;if(k.own)k.m=0;save();chips();renderList()});r.append(o)}
+    box.append(r);
+  });
+  if(!n){const m=S.ku.length?(S.view==='nami'?'まだ予選の句がありません。「全句」で予選を選んでください。':S.view==='toku'?'まだ並選の句がありません。「並選」で選んでください。':'あてはまる句がありません。'):'まだ句が入っていません。「入れる」で投句一覧を貼ってください。';box.append(el('div','empty',m))}
+}
+function checkRow(ok,st,tx){const d=el('div','check '+(ok?'ok':'ng'));d.append(el('span','st',st),el('span','',tx));return d}
+function output(){
+  const picks=S.ku.filter(k=>!k.own&&(k.m>=2||(S.oY&&k.m===1))).sort((a,b)=>b.m-a.m||a.no-b.no);
+  const lines=[];
+  picks.forEach(k=>{const c=(k.c||'').trim();
+    if(!c&&S.oC){lines.push(mark(k)+' '+k.raw)}
+    else{lines.push(k.raw);lines.push((S.oM?mark(k):'')+c);lines.push('')}
+  });
+  $('outtx').value=lines.join('\n').trim();
+}
+function renderOut(){
+  const c=cnt(),box=$('checks');box.textContent='';
+  box.append(checkRow(c.t===S.limT,c.t===S.limT?'よし':'確認','特選 '+S.mkT+' は '+c.t+' 句（きまりは '+S.limT+' 句）'));
+  box.append(checkRow(c.n===S.limN,c.n===S.limN?'よし':'確認','並選 '+S.mkN+' は '+c.n+' 句（きまりは '+S.limN+' 句）'));
+  box.append(checkRow(true,'よし','自句として外した句は '+c.own+' 句。選んだ句に自句は入っていません。'));
+  if(!c.own)box.append(checkRow(false,'確認','自句がひとつも外されていません。投句していない句会ならこのままで大丈夫です。'));
+  const pk=$('picks');pk.textContent='';
+  const picks=S.ku.filter(k=>!k.own&&(k.m>=2||(S.oY&&k.m===1))).sort((a,b)=>b.m-a.m||a.no-b.no);
+  if(!picks.length)pk.append(el('div','empty','まだ並選・特選の句がありません。'));
+  picks.forEach(k=>{const d=el('div','pick'),h=el('div','h');
+    const mk=el('span','mk',mark(k));mk.style.color=k.m===3?'var(--toku)':k.m===2?'var(--nami)':'var(--yosen)';
+    h.append(mk,el('span','no',String(k.no)),el('span','tx',k.tx));
+    const ta=el('textarea');ta.id='c'+k.no;ta.value=k.c||'';ta.placeholder='ひとこと（選評）';ta.setAttribute('aria-label',k.no+'番へのひとこと');
+    ta.addEventListener('input',()=>{k.c=ta.value;save();output()});
+    d.append(h,ta);pk.append(d)});
+  output();
+}
+function show(v){
+  S.view=v;save();
+  document.querySelectorAll('#steps button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.v===v)));
+  $('v-in').classList.toggle('hide',v!=='in');
+  $('v-list').classList.toggle('hide',!VIEWS[v]);
+  $('v-out').classList.toggle('hide',v!=='out');
+  if(VIEWS[v])renderList();if(v==='out')renderOut();
+  chips();window.scrollTo(0,0);
+}
+function fillForm(){['limT','limN','limY','mkT','mkN','mkY'].forEach(id=>$(id).value=S[id]);['oY','oM','oC'].forEach(id=>$(id).checked=S[id])}
+
+$('steps').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
+$('load').addEventListener('click',()=>{
+  const ku=parse($('src').value);
+  if(!ku.length){$('inmsg').textContent='句が見つかりません。投句一覧を貼ってから押してください。';return}
+  S.ku=ku;S.sample=false;save();$('inmsg').textContent=ku.length+' 句を読みこみました。';show('all');
+});
+let armed=false;
+$('clear').addEventListener('click',()=>{
+  if(!armed){armed=true;$('clear').textContent='本当に消す（もう一度押す）';setTimeout(()=>{armed=false;$('clear').textContent='全部消す'},4000);return}
+  armed=false;$('clear').textContent='全部消す';S.ku=[];S.sample=false;$('src').value='';save();chips();$('inmsg').textContent='句と選んだ結果を消しました。';
+});
+['limT','limN','limY'].forEach(id=>$(id).addEventListener('input',()=>{const n=parseInt($(id).value,10);S[id]=isNaN(n)?0:Math.max(0,n);save();chips()}));
+['mkT','mkN','mkY'].forEach(id=>$(id).addEventListener('input',()=>{S[id]=$(id).value;save()}));
+['oY','oM','oC'].forEach(id=>$(id).addEventListener('change',()=>{S[id]=$(id).checked;save();renderOut()}));
+$('q').addEventListener('input',renderList);$('only').addEventListener('change',renderList);
+$('copy').addEventListener('click',()=>{
+  const t=$('outtx');const done=()=>{$('outmsg').textContent='コピーしました。夏雲システムに貼って、印と数をもう一度見てから送ってください。'};
+  const manual=()=>{t.focus();t.select();$('outmsg').textContent='自動でコピーできませんでした。文面を長押しして、コピーしてください。'};
+  if(!t.value){$('outmsg').textContent='まだ選んだ句がありません。';return}
+  try{navigator.clipboard.writeText(t.value).then(done,manual)}catch(e){manual()}
+});
+
+load();
+if(!S.ku.length){setSample();S.view='all'}
+fillForm();show(S.view||'in');
+})();
+</script>
+</body>
+</html>
