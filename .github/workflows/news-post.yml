@@ -1,0 +1,35 @@
+name: 裾野だより（お知らせ）をのせる
+on:
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: '種類（お知らせ・コツ など）'
+        default: 'お知らせ'
+      title:
+        description: '見出し'
+        required: true
+      body:
+        description: '本文（400字まで）'
+        default: ''
+      url:
+        description: 'リンク（なくても可）'
+        default: ''
+      dry_run:
+        description: '1 なら、見るだけ'
+        default: '0'
+jobs:
+  post:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - env:
+          SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          KIND: ${{ github.event.inputs.kind }}
+          TITLE: ${{ github.event.inputs.title }}
+          BODY: ${{ github.event.inputs.body }}
+          URL: ${{ github.event.inputs.url }}
+          DRY: ${{ github.event.inputs.dry_run }}
+        run: node tools/news-post.js
