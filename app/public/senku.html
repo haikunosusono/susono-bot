@@ -141,19 +141,26 @@ textarea{min-height:180px;line-height:1.6}
 </style>
 <section id="v-out" class="hide">
   <h2>夏雲へ入れる前の確認</h2>
-  <p class="lead">数と印を確かめてから、下の文面をコピーして夏雲システムに貼ります。送信はご自分の手で行ってください。</p>
+  <p class="lead">数と印を確かめてから、下の文面をコピーして夏雲システムに貼ります。送信はご自分の手で行ってください。夏雲のかたちは「句の行（一覧のまま）→ 次の行に、印＋ひとこと」です。</p>
   <div id="checks"></div>
   <h2 style="margin-top:20px">選んだ句とひとこと</h2>
   <p class="lead">選評を書く句会なら、ここに書くと文面に入ります。空のままでもかまいません。</p>
   <div id="picks"></div>
+  <label class="f" for="sohyo">総評（なくても可。文面のさいごに「総評」として入ります）</label>
+  <textarea id="sohyo" style="min-height:64px" placeholder="句会ぜんたいへのひとこと"></textarea>
   <div class="opts">
+    <label><input type="checkbox" id="oNg"> 夏雲システムのかたちにする（句の行／印＋ひとこと／空行）</label>
+    <label id="wSp"><input type="checkbox" id="oSp"> ひとことが空でも、全角スペースを入れて送る（入れないと、夏雲に登録されません）</label>
     <label><input type="checkbox" id="oY"> 予選の句も文面に入れる</label>
-    <label><input type="checkbox" id="oM"> ひとことの頭に印をつける</label>
-    <label><input type="checkbox" id="oC"> ひとことのない句は句の行だけにする</label>
+    <label id="wM"><input type="checkbox" id="oM"> ひとことの頭に印をつける</label>
+    <label id="wC"><input type="checkbox" id="oC"> ひとことのない句は句の行だけにする</label>
   </div>
   <label class="f" for="outtx">夏雲に貼る文面</label>
   <textarea id="outtx" readonly></textarea>
-  <div class="row"><button class="btn" id="copy">文面をコピーする</button></div>
+  <label class="f" for="ngurl">夏雲の句会のページのURL（貼っておくと、選評を入れる画面をひらけます）</label>
+  <input type="text" id="ngurl" inputmode="url" placeholder="https://…/kakushika/gathering/…">
+  <div class="row"><button class="btn" id="copyopen">コピーして、夏雲の選評の画面をひらく</button><button class="btn sub" id="copy">文面をコピーするだけ</button></div>
+  <p class="lead" style="margin-top:8px">夏雲では、選評の画面で「一括入力」などの欄に貼りつけて、印と数を見てから、ご自分で送信してください。ここからは送信しません。</p>
   <div class="msg" id="outmsg"></div>
 </section>
 <p style="margin-top:32px;font-size:13px;color:var(--sub);text-align:center">登録なしで使えます。<a href="./" style="color:var(--key)">俳句の裾野</a>の道具のひとつです。</p>
@@ -163,7 +170,7 @@ textarea{min-height:180px;line-height:1.6}
 (function(){
 const KEY='senku-board-v1';
 const SAMPLE=['夜勤明け自販機の灯と冬の月','湯気立てて味噌汁をつぐ母の背な','霜柱踏んで小さな音を買う','マフラーを巻き直しては待つ電車','大根の白さを洗う水の音','冬晴や洗濯ばさみ一つ落ち','鯛焼の尻尾を先に食べる癖','落葉掃く箒の先に猫の影','手袋の片方だけがベンチかな','蜜柑むく親指だけが覚えてる','咳ひとつ図書館の椅子きしみけり','初雪や傘を忘れて来た理由'];
-let S={ku:[],limT:1,limN:4,limY:10,mkT:'◎',mkN:'○',mkY:'△',oY:false,oM:true,oC:true,view:'in',sample:false};
+let S={ku:[],limT:1,limN:4,limY:10,mkT:'◎',mkN:'○',mkY:'△',oY:false,oM:true,oC:true,oNg:true,oSp:true,sohyo:'',ngurl:'',view:'in',sample:false};
 const $=id=>document.getElementById(id);
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&Array.isArray(d.ku))S=Object.assign(S,d)}catch(e){}}
@@ -222,10 +229,14 @@ function output(){
   const picks=S.ku.filter(k=>!k.own&&(k.m>=2||(S.oY&&k.m===1))).sort((a,b)=>b.m-a.m||a.no-b.no);
   const lines=[];
   picks.forEach(k=>{const c=(k.c||'').trim();
-    if(!c&&S.oC){lines.push(mark(k)+' '+k.raw)}
+    if(S.oNg){lines.push(k.raw);lines.push(mark(k)+(c||(S.oSp?'\u3000':'')));lines.push('')}
+    else if(!c&&S.oC){lines.push(mark(k)+' '+k.raw)}
     else{lines.push(k.raw);lines.push((S.oM?mark(k):'')+c);lines.push('')}
   });
-  $('outtx').value=lines.join('\n').trim();
+  const so=(S.sohyo||'').trim();if(so&&picks.length){if(lines.length&&lines[lines.length-1]!=='')lines.push('');lines.push('総評',so)}
+  /* さいごの行の全角スペースを消さないよう、うしろの改行だけを取る */
+  $('outtx').value=lines.join('\n').replace(/\n+$/,'');
+  ['wM','wC'].forEach(id=>$(id).classList.toggle('hide',!!S.oNg));$('wSp').classList.toggle('hide',!S.oNg);
 }
 function renderOut(){
   const c=cnt(),box=$('checks');box.textContent='';
@@ -253,7 +264,7 @@ function show(v){
   if(VIEWS[v])renderList();if(v==='out')renderOut();
   chips();window.scrollTo(0,0);
 }
-function fillForm(){['limT','limN','limY','mkT','mkN','mkY'].forEach(id=>$(id).value=S[id]);['oY','oM','oC'].forEach(id=>$(id).checked=S[id])}
+function fillForm(){['limT','limN','limY','mkT','mkN','mkY'].forEach(id=>$(id).value=S[id]);['oY','oM','oC','oNg','oSp'].forEach(id=>$(id).checked=S[id]);$('sohyo').value=S.sohyo||'';$('ngurl').value=S.ngurl||''}
 
 $('steps').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
 $('load').addEventListener('click',()=>{
@@ -268,7 +279,19 @@ $('clear').addEventListener('click',()=>{
 });
 ['limT','limN','limY'].forEach(id=>$(id).addEventListener('input',()=>{const n=parseInt($(id).value,10);S[id]=isNaN(n)?0:Math.max(0,n);save();chips()}));
 ['mkT','mkN','mkY'].forEach(id=>$(id).addEventListener('input',()=>{S[id]=$(id).value;save()}));
-['oY','oM','oC'].forEach(id=>$(id).addEventListener('change',()=>{S[id]=$(id).checked;save();renderOut()}));
+['oY','oM','oC','oNg','oSp'].forEach(id=>$(id).addEventListener('change',()=>{S[id]=$(id).checked;save();renderOut()}));
+$('sohyo').addEventListener('input',()=>{S.sohyo=$('sohyo').value;save();output()});
+$('ngurl').addEventListener('input',()=>{S.ngurl=$('ngurl').value.trim();save()});
+function ngCommentUrl(){const u=String(S.ngurl||'').trim();if(!/^https:\/\//.test(u))return '';const m=u.match(/^(https:\/\/[^\/]+\/kakushika\/gathering\/\d+)/);return m?m[1]+'/comment':u}
+$('copyopen').addEventListener('click',()=>{
+  const t=$('outtx'),u=ngCommentUrl();
+  if(!t.value){$('outmsg').textContent='まだ選んだ句がありません。';return}
+  if(!u){$('outmsg').textContent='夏雲の句会のページのURL（https:// から）を、上の欄に貼ってください。コピーだけなら、となりのボタンで。';$('ngurl').focus();return}
+  const w=window.open(u,'_blank');try{if(w)w.opener=null}catch(e){}
+  const done=()=>{$('outmsg').textContent='コピーして、夏雲の画面をひらきました。貼りつけて、印と数を見てから、ご自分で送信してください。'+(w?'':'（画面がひらかないときは、ブラウザの「ポップアップを許可」を。）')};
+  const manual=()=>{t.focus();t.select();$('outmsg').textContent='夏雲の画面はひらきましたが、自動でコピーできませんでした。文面を長押しして、コピーしてください。'};
+  try{navigator.clipboard.writeText(t.value).then(done,manual)}catch(e){manual()}
+});
 $('q').addEventListener('input',renderList);$('only').addEventListener('change',renderList);
 $('copy').addEventListener('click',()=>{
   const t=$('outtx');const done=()=>{$('outmsg').textContent='コピーしました。夏雲システムに貼って、印と数をもう一度見てから送ってください。'};
