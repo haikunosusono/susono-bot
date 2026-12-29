@@ -16,6 +16,23 @@ const menu = require('./menu.json');
 let PARTS = [], MEIKU = {};
 try { PARTS = require('./img/parts.json'); } catch (_) {}
 try { MEIKU = require('./img/meiku.json'); } catch (_) {}
+let MIX = null; try { MIX = require('./img/mix.json'); } catch (_) {}
+// 紹介枠の混ぜ方（img/mix.json があり、変数 TWEET_MIX が 0 でないとき）：
+// 1週間14枠（月〜日の昼・夜）を、きほんB・これまでO（31件）・新しいN・拡散のお願いS に割りふる。
+// それぞれの種類の中では、順にひとつずつ（週をまたいで続きから）。同じ文が2週間あくように、Bは9件以上・Nは9件以上にしておく
+function mixFor(dayN, noon) {
+  if (!MIX || process.env.TWEET_MIX === '0' || !Array.isArray(MIX.pattern) || MIX.pattern.length !== 7) return null;
+  const st = MIX.start ? Math.floor(Date.parse(MIX.start + 'T00:00:00Z') / 86400000) : 4; // はじめの週（月曜の日づけ）。ここから、それぞれの1件目
+  const wk = Math.floor((dayN - 4) / 7) - Math.floor((st - 4) / 7), wd = ((dayN - 4) % 7 + 7) % 7, slot = wd * 2 + (noon ? 0 : 1); // 1970-01-05 が月曜
+  const flat = [].concat.apply([], MIX.pattern), cat = flat[slot];
+  const perWeek = flat.filter(c => c === cat).length, before = flat.slice(0, slot).filter(c => c === cat).length;
+  const list = cat === 'O' ? PARTS : (MIX[cat] || []);
+  if (!list.length) return null;
+  const it = list[(((wk * perWeek + before) % list.length) + list.length) % list.length];
+  if (cat === 'O') return { cat, t: it.t, text: partText(it), img: it.id };
+  if (cat === 'S') return { cat, t: '拡散のお願い', text: '【俳句の裾野から、おねがい】\n' + it.x, img: '' };
+  return { cat, t: it.t, text: (cat === 'B' ? '【俳句の裾野：きほん】' : '【俳句の裾野でできること】') + '\n' + it.t + '\n' + it.x, img: it.img || '' };
+}
 function imgOn() { return process.env.TWEET_IMG !== '0'; }
 function seasonOf(d) { const m = +String(d).slice(5, 7); return m >= 3 && m <= 5 ? 'haru' : m >= 6 && m <= 8 ? 'natsu' : m >= 9 && m <= 11 ? 'aki' : 'fuyu'; }
 function hashStr(t) { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -187,6 +204,8 @@ async function buildAny() {
   if (kind === 'feature' || kind === 'feature2') { // 昼12時すぎ（feature2）と19時（feature）：できることを、ひとつずつ。写真つき
     const d = jstDate(), dayN = Math.floor(Date.parse(d + 'T00:00:00Z') / 86400000), pt = partFor(dayN, kind === 'feature2');
     const lk = process.env.INCLUDE_LINK === '1' ? '\n' + URL_ : '';
+    const mx = mixFor(dayN, kind === 'feature2');
+    if (mx) { const im = mx.img && imgOn() && require('fs').existsSync(__dirname + '/img/parts/' + mx.img + '.jpg') ? 'img/parts/' + mx.img + '.jpg' : ''; return { d, kind, text: fitTags([mx.text], lk, TAGS), skip: '', key: kind + '-' + d, img: im, imgNote: mx.t, mix: mx.cat }; }
     if (!pt) { if (kind === 'feature2') return { d, kind, text: '', skip: '写真つきの紹介の一覧（img/parts.json）がないので、投稿しません' }; return { d, kind, text: fitTags([featureText(dayN)], lk, TAGS), skip: '', key: 'feature-' + d }; }
     return { d, kind, text: fitTags([partText(pt)], lk, TAGS), skip: '', key: kind + '-' + d, img: imgOn() ? 'img/parts/' + pt.id + '.jpg' : '', imgNote: pt.t };
   }
