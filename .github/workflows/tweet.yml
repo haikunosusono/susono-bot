@@ -6,6 +6,8 @@ on:
     # （昼の分は毎日動かして、平日は post.js が「きょうは回がない」と判断して、投稿せずに終わります）
     - cron: '0 22 * * *'      # 毎朝 7:00  今日の兼題・機能紹介（定例句会のご案内つき）
     - cron: '0 10 * * *'      # 19:00  できること紹介（写真つき・ひとつずつ）
+    - cron: '0 23 * * *'      # 朝8:00  土日祝だけ「本日は、朝・昼・おやつの句会があります」（平日は投稿されない）
+    - cron: '14 23 * * *'     # 朝8:14  同上の、念のための2回目
     - cron: '5 3 * * *'       # 12:05  できること紹介の、昼の分（写真つき）。この時刻の分は KIND=feature2 で動かす
     - cron: '0 0 * * *'       # 9:00   10時の回まで「あと1時間」（土日祝だけ投稿される）
     - cron: '0 3 * * *'       # 12:00  13時の回まで「あと1時間」（同上）
@@ -55,7 +57,7 @@ on:
         description: '1 なら投稿せず文面だけ確認'
         default: '1'
       kind:
-        description: 'auto（いまの時刻で決める）/ daily / feature / feature2 / announce / start / thanks / custom'
+        description: 'auto（いまの時刻で決める）/ hiru / daily / feature / feature2 / announce / start / thanks / custom'
         default: 'auto'
       text:
         description: 'custom のときの文（改行は \\n）'
@@ -83,7 +85,7 @@ jobs:
           INCLUDE_LINK: ${{ vars.INCLUDE_LINK || '1' }}
           TEI_POSTS: ${{ vars.TEI_POSTS }}
           TEI_LIVE: ${{ vars.TEI_LIVE }}
-          KIND: ${{ github.event.inputs.kind || ((github.event.schedule == '5 3 * * *' || github.event.schedule == '17 3 * * *') && 'feature2') || 'auto' }}
+          KIND: ${{ github.event.inputs.kind || ((github.event.schedule == '5 3 * * *' || github.event.schedule == '17 3 * * *') && 'feature2') || ((github.event.schedule == '0 23 * * *' || github.event.schedule == '14 23 * * *') && 'hiru') || 'auto' }}
           MEDIA_TEST: ${{ github.event.inputs.media_test || '0' }}
           TWEET_IMG: ${{ vars.TWEET_IMG || '1' }}
           TEXT: ${{ github.event.inputs.text }}
@@ -100,7 +102,7 @@ jobs:
           INCLUDE_LINK: ${{ vars.INCLUDE_LINK || '1' }}
           TEI_POSTS: ${{ vars.TEI_POSTS }}
           TEI_LIVE: ${{ vars.TEI_LIVE }}
-          KIND: ${{ github.event.inputs.kind || ((github.event.schedule == '5 3 * * *' || github.event.schedule == '17 3 * * *') && 'feature2') || 'auto' }}
+          KIND: ${{ github.event.inputs.kind || ((github.event.schedule == '5 3 * * *' || github.event.schedule == '17 3 * * *') && 'feature2') || ((github.event.schedule == '0 23 * * *' || github.event.schedule == '14 23 * * *') && 'hiru') || 'auto' }}
           MEDIA_TEST: ${{ github.event.inputs.media_test || '0' }}
           TWEET_IMG: ${{ vars.TWEET_IMG || '1' }}
           TEXT: ${{ github.event.inputs.text }}

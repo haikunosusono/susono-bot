@@ -3,7 +3,7 @@
 //   INCLUDE_LINK=1 でURLを本文に入れる（いまは入れる設定。URLつきは料金が少し高い）
 //   DRY_RUN=1 または鍵なし → 投稿せず、文面だけ表示
 //   FORCE_DATE=2026-10-09 / FORCE_KIND=menu|feature  → テスト用（毎朝の1つぶやき）
-//   KIND=auto（既定）|daily|feature|announce|start|thanks … どのつぶやきをするか。auto は、いまの時刻で決める
+//   KIND=auto（既定）|hiru（土日祝の朝のお知らせ）|daily|feature|announce|start|thanks … どのつぶやきをするか。auto は、いまの時刻で決める
 //   TEI_POSTS=announce,thanks（既定）… すその句会（定例）のつぶやきの種類。start を足すと「はじまりました」も出す
 //   FORCE_NOW=2026-10-10T21:00:00+09:00 … テスト用に、いまの時刻を指定
 //   写真：機能紹介（昼12時すぎ feature2・19時 feature）は img/parts/、お礼は img/meiku/（名句で作った句碑の見本）を1枚つける
@@ -200,6 +200,14 @@ async function buildAny() {
   const t = nowMs(), want = (process.env.KIND || 'auto').trim() || 'auto';
   if (want === 'custom') { const tx = String(process.env.TEXT || '').replace(/\\n/g, '\n').trim(); return { d: jstDate(), kind: 'custom', text: tx, skip: tx ? '' : 'TEXT が空なので、投稿しません' }; }
   let kind = want, slot = null;
+  if (want === 'hiru') { // 土日祝の朝8時：きょうは昼の句会が3回ありますよ、のお知らせ（平日は、何もしない）
+    const d = jstDate(), jd = Math.floor(Date.parse(d + 'T00:00:00Z') / 86400000);
+    if (!dayOff(jd)) return { d, kind: 'hiru', text: '', skip: 'きょうは平日なので、昼の句会のお知らせは出しません' };
+    const lk = process.env.INCLUDE_LINK === '1' ? '\n' + URL_ : '';
+    const head = '【本日は、朝・昼・おやつの句会があります】', list = [10, 13, 15].map(h => h + '時「' + slotName(h) + '」').join('\n');
+    const tail = 'お題は「当季雑詠」。投句は、それぞれ開始の時刻まで。見学もできます。';
+    return { d, kind: 'hiru', text: fitTags([[head, list, tail, '夜も、21時・23時・25時にあります。'].join('\n'), [head, list, tail].join('\n')], lk, TEI_TAGS), skip: '', key: 'hiru-' + d };
+  }
   if (want === 'auto') { const a = autoKind(t); kind = a.kind; slot = a.slot; }
   else if (want !== 'daily') slot = slotFor(want, t);
   if (kind === 'none') return { d: jstDate(), kind, text: '', skip: 'この時刻に合う定例句会がないので、投稿しません' };
