@@ -28,7 +28,10 @@ function mixFor(dayN, noon) {
   const perWeek = flat.filter(c => c === cat).length, before = flat.slice(0, slot).filter(c => c === cat).length;
   const list = cat === 'O' ? PARTS : (MIX[cat] || []);
   if (!list.length) return null;
-  const it = list[(((wk * perWeek + before) % list.length) + list.length) % list.length];
+  let ix = (((wk * perWeek + before) % list.length) + list.length) % list.length;
+  // 月例句会の紹介は、投句の受付中（毎月1〜15日）だけ。それ以外の日に当たったら、はなれた番の紹介に入れかえる（流会かどうかは16日よりあとに決まるので、流会の月に出ることもない）
+  if (cat === 'O' && list[ix].id === 'monthly' && new Date(dayN * 86400000).getUTCDate() > 15) ix = (ix + Math.floor(list.length / 2)) % list.length;
+  const it = list[ix];
   if (cat === 'O') return { cat, t: it.t, text: partText(it), img: it.id };
   if (cat === 'S') return { cat, t: '拡散のお願い', text: '【俳句の裾野から、おねがい】\n' + it.x, img: '' };
   return { cat, t: it.t, text: (cat === 'B' ? '【俳句の裾野：きほん】' : '【俳句の裾野でできること】') + '\n' + it.t + '\n' + it.x, img: it.img || '' };
